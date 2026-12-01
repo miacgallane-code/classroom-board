@@ -40,6 +40,7 @@ const ICONS = {
   jewels: '<path d="M7.5 4h9l4.5 5.5L12 20.5 3 9.5z"/><path d="M3 9.5h18M9.5 4 8 9.5l4 11 4-11L14.5 4"/>',
   mixup: '<path d="M8 8.5a3 3 0 0 1 4.5-1.8 3 3 0 0 1 4.8 1.3 3 3 0 0 1 .7 5.6 3 3 0 0 1-3.8 2.4H10a3 3 0 0 1-2.4-1.3"/><ellipse cx="6.3" cy="12" rx="2.8" ry="3.2"/><path d="M10.5 16v3.5M15.5 16v3.5"/>',
   sleigh: '<path d="M4 6.5h4l2.5 6H20"/><path d="M4 6.5v5a4 4 0 0 0 4 4h9.5a2.5 2.5 0 0 0 2.5-2.5v-3"/><path d="M3 19.5h15a3 3 0 0 0 3-3M8 15.5v4M16 15.5v4"/>',
+  globe: '<circle cx="12" cy="10" r="7"/><path d="M7 17h10l1.5 4h-13zM12 6l2.5 4h-5zM12 8.500l3 4.500H9z"/>',
   install: '<rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M12 7v6M9 10.5l3 3 3-3M8 20h8"/>',
   gbg: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 3.6M16 6h2.5a2.5 2.5 0 0 1-2.6 3.6M12 13v3.5M8.5 20h7M10 16.5h4l.5 3.5h-5z"/>',
   pip: '<ellipse cx="10.5" cy="14" rx="7" ry="4.5"/><path d="M16.5 12.2c2-1.2 4.8-.7 4.8.9s-2.6 2.2-4.8 1.6M3.8 14.5c-1.8.3-2 2.3-.6 3.2"/><path d="M14.6 11.4h.01" stroke-width="2.4"/>',
@@ -102,6 +103,10 @@ function colourIcon(name) {
     sleigh: () => `<rect x="15" y="3" width="7" height="6" rx=".8" fill="${Y}"/>` + ln('M18.5 3v6M15 6h7', RI, 1.1)
       + `<path d="M4 7h4.5l3 5.5h13v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="${R}" stroke="${N}" stroke-width="1.4" stroke-linejoin="round"/>`
       + ln('M2.5 23.5h21a3 3 0 0 0 3-3', N, 1.5),
+    /* a snow globe with a tree inside */
+    globe: () => `<path d="M8.500 18.500h13l2 5h-17z" fill="${M}" stroke="${N}" stroke-width="1.4" stroke-linejoin="round"/>`
+      + `<circle cx="15" cy="10.500" r="9" fill="${W}" stroke="${N}" stroke-width="1.4"/><path d="M7.200 14.500q8-3 15.600 0a9 9 0 0 1-15.600 0z" fill="${SKY}"/>`
+      + `<path d="M15 4l4.500 10h-9z" fill="${G}"/><circle cx="15" cy="4.500" r="1.300" fill="${Y}"/>` + ln('M9.500 8h.01M20.500 7h.01M11 5.500h.01M20 11h.01', B, 1.6),
     /* a woolly sheep */
     mixup: () => ln('M10 19v4M15 19.5v3.5M19 19v4', N, 1.6)
       + `<g fill="${CR}" stroke="#cbbf9f" stroke-width="1"><circle cx="9" cy="13.5" r="5"/><circle cx="14.5" cy="10" r="5.5"/><circle cx="19" cy="14" r="5"/><circle cx="13.5" cy="16" r="5"/></g>`
@@ -531,7 +536,7 @@ $('#btn-class').addEventListener('click', openClassDialog);
 /* ---------- switching class (a new class every lesson) ---------- */
 function refreshClass() {
   $('#rail-class-name').textContent = activeClass().name || 'Untitled class';
-  ['picker', 'groups', 'counter', 'whiteboard', 'gbg', 'jewels'].forEach(rebuild);
+  ['picker', 'groups', 'counter', 'whiteboard', 'gbg', 'jewels', 'globe'].forEach(rebuild);
 }
 function switchClass(id) {
   state.activeClass = id;
@@ -2610,6 +2615,322 @@ const WIDGETS = {
         dead = true; autoOn = false;
         timers.forEach(clearTimeout); timers.clear();
         if (canTalk) { speechSynthesis.cancel(); speechSynthesis.removeEventListener('voiceschanged', pickVoice); }
+      };
+    },
+  },
+
+  /* Snow Globe Spelling: a whole-class bossy e review. A picked child chooses a charm, everyone writes
+     the word on their whiteboard, checks it, finds the bossy e, and the charm melts some frost.
+     Words and pictures: globe-words.js. Rules: globe-logic.js. The globe and its ending: globe-scene.js.
+     Names and games stay in this browser on this device. */
+  globe: {
+    title: 'Snow Globe', icon: 'globe', tone: 'blue', w: 1080, h: 690, minH: 400,
+    pos: () => {
+      const w = Math.min(1080, innerWidth - 120), h = Math.min(690, innerHeight - 32);
+      return { w, h, x: Math.max(100, Math.round((innerWidth - w) / 2)), y: Math.max(16, Math.round((innerHeight - h) / 2)) };
+    },
+    build(root, d) {
+      const L = window.GLOBE_LOGIC, W = window.GLOBE_WORDS;
+      if (!L || !W || !window.SNOW_GLOBE) { root.append(el('p', { class: 'note', text: 'Snow Globe couldn’t load. Reload the page to try again.' })); return; }
+      const TEST = ['Test Ava', 'Test Noah', 'Test Mia', 'Test Leo', 'Test Isla', 'Test Jack'];
+      const ALL = W.words.map(w => w.word);
+      root.classList.add('mj-root', 'sg-root');
+      const node = root.closest('.widget');
+      node?.classList.toggle('mj-max', !!d.max);
+      const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+      d.sound ??= true; d.names ??= true; d.byClass ||= {};
+      const cls = activeClass();
+      const S = d.byClass[d.test ? 'test' : cls.id] ||= {};
+      S.pool ||= []; S.seen ||= [];
+      const roster = () => d.test ? TEST.slice() : present(cls);
+      const useNames = () => d.names && roster().length > 0;
+
+      let dead = false, spinning = false, autoOn = false, ending = false, card = null, over = null;
+      const timers = new Set();
+      const later = (fn, ms) => { if (dead) return; const t = setTimeout(() => { timers.delete(t); if (!dead) fn(); }, ms); timers.add(t); };
+
+      /* ---- the globe ---- */
+      const stage = el('div', { class: 'sg-stage' });
+      const notes = el('div', { class: 'sg-notes' });
+      const shell = el('div', { class: 'sg-shell' }, stage, notes);
+      const host = el('div', { class: 'mj-host' }, shell);
+      const globe = window.SNOW_GLOBE.create(stage, {
+        sound: () => d.sound,
+        onCharm: n => chooseCharm(n),
+        onStar: () => wake(),
+        onEnd: () => { ending = false; if (S.game?.done) render(); },
+      });
+      const toast = text => {
+        notes.replaceChildren();
+        const t = el('div', { class: 'sg-toast', role: 'status', text });
+        notes.append(t); later(() => t.remove(), 2600);
+      };
+
+      /* ---- the bar under the globe ---- */
+      const nameBox = el('div', { class: 'mj-name-box', role: 'status', 'aria-live': 'polite' });
+      const spinBtn = el('button', { class: 'w-btn go', text: 'Pick a child', onclick: () => spin() });
+      const skipBtn = el('button', { class: 'w-btn', text: 'Skip', title: 'Pick someone else', onclick: () => step(L.skip) });
+      const info = el('span', { class: 'mj-info' });
+      const fullBtn = el('button', { class: 'w-btn', onclick: () => setMax(!d.max) });
+      const endBtn = el('button', { class: 'w-btn', text: 'End game', onclick: () => endGame() });
+      const setPanel = el('div', { class: 'mj-set', hidden: true });
+      const bar = el('div', { class: 'mj-bar' }, nameBox, spinBtn, skipBtn, info, el('span', { class: 'mj-grow' }),
+        el('button', { class: 'w-btn round', text: '⋯', title: 'Settings', 'aria-label': 'Game settings', onclick: () => toggleSet() }),
+        fullBtn, endBtn);
+      const sync = () => {
+        const g = S.game, live = !!g && !g.done, ready = live && L.ready(g);
+        const choosing = live && !ready && !spinning && (g.turn ? g.turn.phase === 'choose' : !useNames());
+        globe.sync({ used: g ? g.used : [], canPick: choosing, done: !!g?.done && !ending });
+        spinBtn.hidden = !useNames();
+        spinBtn.disabled = !live || ready || !!g.turn || spinning;
+        skipBtn.hidden = spinning || !live || g.turn?.phase !== 'choose' || !g.turn.child;
+        endBtn.disabled = !live || spinning;
+        fullBtn.textContent = d.max ? 'Exit full screen' : 'Full screen';
+        info.textContent = live ? `${g.used.length} of ${L.CHARMS}` : '';
+        nameBox.style.visibility = live ? '' : 'hidden';   // keeps its space, so the globe doesn't jump
+        if (spinning) return;
+        const text = !live ? '' : ready ? 'Tap the gold star!' : g.turn?.child ? `${g.turn.child}, pick a charm` : useNames() ? 'Who will pick a charm?' : 'Pick a charm';
+        nameBox.textContent = text;
+        nameBox.classList.toggle('blank', !ready && !g?.turn?.child);
+      };
+      const setMax = on => {
+        d.max = on; node?.classList.toggle('mj-max', on); save(); sync();
+        if (on) document.documentElement.requestFullscreen?.().catch(() => {});
+        else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      };
+      /* every move goes through here: change the game, save it, show it */
+      const step = fn => {
+        const before = S.game;
+        S.game = fn(before);
+        if (S.game === before) return false;
+        save(); sync(); drawCard();
+        return true;
+      };
+
+      /* ---- picking a child and a charm ---- */
+      const spin = () => {
+        const g = S.game, names = roster();
+        if (!g || g.done || g.turn || spinning || L.ready(g) || !names.length) return;
+        const next = L.nextName(S.pool, names);
+        S.pool = next.pool; save();
+        spinning = true; setPanel.hidden = true; sync();
+        nameBox.classList.remove('blank', 'pop');
+        const land = () => {
+          spinning = false;
+          step(x => L.pick(x, next.name));
+          if (!reduce()) { void nameBox.offsetWidth; nameBox.classList.add('pop'); }
+        };
+        if (reduce() || names.length < 2) { land(); return; }
+        let i = 0, wait = 45;
+        const roll = () => {
+          if (++i > 18) { land(); return; }
+          let n;
+          do n = rand(names); while (n === nameBox.textContent);
+          nameBox.textContent = n; wait *= 1.13; later(roll, wait);
+        };
+        roll();
+      };
+      const chooseCharm = n => {
+        const g = S.game;
+        if (!g || g.done || spinning || card || over) return;
+        if (!g.turn && useNames()) { toast('Pick a child first'); return; }
+        step(x => L.choose(x.turn ? x : L.pick(x, ''), n));
+      };
+      const wake = () => {
+        const g = S.game;
+        if (!g || g.done || card || over) return;
+        if (!L.ready(g)) { globe.locked(); toast('Use all 20 charms to open the star'); return; }
+        ending = true; setPanel.hidden = true;
+        step(L.wake);
+        globe.wake();
+      };
+
+      /* ---- the word card: write, check, find the bossy e, then unlock ---- */
+      const closeCard = () => { card?.remove(); card = null; if (!over) globe.pause(false); };
+      const sentence = (w, show) => {
+        const [a, b] = w.say.split('___');
+        return el('p', { class: 'sg-say' }, a, show ? el('b', { text: w.word }) : el('span', { class: 'sg-gap', role: 'img', 'aria-label': 'missing word' }), b);
+      };
+      const drawArc = (word, letters) => {
+        const v = letters[letters.length - 3], e = letters[letters.length - 1], w = word.offsetWidth, h = word.offsetHeight;
+        if (!w) return;
+        const x1 = e.offsetLeft + e.offsetWidth / 2, x2 = v.offsetLeft + v.offsetWidth / 2, y = v.offsetTop + v.offsetHeight * 0.06, up = Math.max(h * 0.3, (x1 - x2) * 0.4);
+        word.querySelector('.sg-arc').innerHTML = `<svg viewBox="0 0 ${w} ${h}"><path pathLength="1" d="M${x1},${y} Q${(x1 + x2) / 2},${y - up} ${x2},${y}"/></svg>`;
+      };
+      const drawCard = () => {
+        const t = S.game?.turn;
+        if (!t || t.phase === 'choose') { if (card) closeCard(); return; }
+        const w = W.find(t.word), P = t.phase;
+        if (!card || card.dataset.word !== w.word) {
+          card?.remove();
+          card = el('div', { class: 'sg-card', role: 'dialog', 'aria-label': 'Spelling word', 'data-word': w.word },
+            el('div', { class: 'sg-pic' }, el('img', { src: W.src(w.word), alt: 'Picture for the missing word' })),
+            el('div', { class: 'sg-side' }));
+          root.append(card);
+          globe.pause(true); setPanel.hidden = true;
+        }
+        card.dataset.phase = P;
+        const btn = (text, fn, go = true) => el('button', { class: 'w-btn' + (go ? ' go' : ''), text, onclick: fn });
+        const sounds = L.sounds(w.word), vowel = L.vowelOf(w.word);
+        let title, help, letters = [], word = null, buttons = [];
+        if (P !== 'write') {
+          letters = sounds.map((s, i) => P === 'find'
+            ? el('button', { class: 'sg-l', text: s.text, 'aria-label': `Letter ${s.text}`, onclick: e => tapLetter(i, e.currentTarget) })
+            : el('span', { class: 'sg-l ' + (P === 'check' ? (s.kind === 'e' ? 'end' : 'box') : s.kind), text: s.text }));
+          word = el('div', { class: 'sg-word' }, el('div', { class: 'sg-arc', 'aria-hidden': 'true' }), letters);
+          word.style.setProperty('--n', sounds.length);
+        }
+        if (P === 'write') {
+          title = 'Write the word'; help = 'Underline the bossy e.';
+          buttons = [btn('Show answer', () => step(L.show)), btn('Put it back', () => step(L.putBack), false)];
+        } else if (P === 'check') {
+          title = 'Check your word'; help = 'Tick it or fix it.';
+          buttons = [btn('Everyone’s checked', () => step(L.checked))];
+        } else if (P === 'find') {
+          title = t.child ? `${t.child}, tap the bossy e` : 'Tap the bossy e'; help = '';
+        } else {
+          title = 'You found the bossy e!';
+          help = [el('span', {}, 'Bossy ', el('b', { class: 'e', text: 'e' }), ' makes ', el('b', { class: 'v', text: vowel }), ' say its name.')];
+          buttons = [btn('Melt the frost', () => unlock())];
+        }
+        card.querySelector('.sg-side').replaceChildren(...[
+          el('h3', { class: 'sg-title', text: title }),
+          help ? el('p', { class: 'sg-help' }, help) : null,
+          word,
+          sentence(w, P !== 'write'),
+          buttons.length ? el('div', { class: 'w-row sg-btns' }, buttons) : null,
+        ].filter(Boolean));
+        if (P === 'found') {
+          drawArc(word, letters);
+          later(() => { if (word.isConnected) { drawArc(word, letters); word.classList.add('zap'); } }, reduce() ? 0 : 60);
+        }
+        autoNext();
+      };
+      const tapLetter = (i, b) => {
+        if (step(g => L.tap(g, i))) { globe.found(); return; }
+        b.classList.remove('no'); void b.offsetWidth; b.classList.add('no');   // not the e: a little wobble, then try again
+      };
+      const unlock = () => {
+        const t = S.game?.turn;
+        if (!t || t.phase !== 'found') return;
+        const { charm, word } = t;
+        S.seen = L.mark(ALL, S.seen, word);
+        step(L.unlock);
+        globe.fly(charm);
+        toast(L.ready(S.game) ? 'All the charms are used!' : 'Wipe your boards');
+        autoNext();
+      };
+
+      /* ---- looking at the words before a lesson ---- */
+      const closeOver = () => { over?.remove(); over = null; if (!card) globe.pause(false); };
+      const openWords = () => {
+        closeOver(); setPanel.hidden = true; globe.pause(true);
+        const group = v => [
+          el('h4', { text: `${v}_e words` }),
+          el('div', { class: 'sg-gal' }, W.words.filter(w => L.vowelOf(w.word) === v).map(w => el('figure', {},
+            el('img', { src: W.src(w.word), alt: '', loading: 'lazy' }),
+            el('figcaption', {}, el('b', { text: w.word }), el('span', { text: w.say.replace('___', '____') }))))),
+        ];
+        over = el('div', { class: 'sg-over', role: 'dialog', 'aria-label': 'Words and pictures' },
+          el('div', { class: 'sg-over-head' },
+            el('div', {}, el('h3', { text: 'Words and pictures' }), el('p', { text: 'This shows the answers, so look before the lesson.' })),
+            el('button', { class: 'w-btn', text: 'Close', onclick: closeOver })),
+          el('div', { class: 'sg-over-body' }, group('a'), group('i')));
+        root.append(over);
+      };
+
+      /* ---- start, end and settings ---- */
+      const startGame = () => { S.game = L.newGame(ALL, S.seen); save(); render(); autoNext(); };
+      const endGame = () => {
+        if (!S.game || S.game.done || !confirm('End this game now? The frost will come back. Words you haven’t done yet will come up next time.')) return;
+        S.game = null; save(); rebuild('globe');
+      };
+      const newGame = () => { S.game = null; save(); rebuild('globe'); };
+      const setTest = on => { d.test = on; save(); rebuild('globe'); };
+      const startCard = () => el('div', { class: 'sg-start' },
+        el('h3', { text: 'What’s inside the snow globe?' }),
+        el('p', { text: 'Spell the words to melt the frost.' }),
+        el('div', { class: 'w-row' },
+          el('button', { class: 'w-btn go', text: 'Start', onclick: startGame }),
+          el('button', { class: 'w-btn', text: 'See the words', onclick: openWords }),
+          roster().length ? null : el('button', { class: 'w-btn', text: 'Add class list', onclick: openClassDialog }),
+          el('button', { class: 'w-btn', text: d.test ? 'Leave test mode' : 'Test mode', onclick: () => setTest(!d.test) })),
+        el('p', { class: 'sg-small', text: d.test ? 'Test mode uses made-up names.' : `For ${cls.name || 'this class'}. Names and games stay on this device.` }));
+      const results = () => el('div', { class: 'mj-results sg-results', role: 'status' },
+        el('div', { class: 'mj-res-text' },
+          el('h3', { text: 'You woke up the snow globe!' }),
+          el('p', { class: 'mj-met sg-list' }, S.game.spelled.map(w => el('span', {}, w.slice(0, -1), el('b', { text: 'e' }))))),
+        el('div', { class: 'w-row' },
+          el('button', { class: 'w-btn', text: 'Watch again', onclick: () => globe.again() }),
+          el('button', { class: 'w-btn go', text: 'New game', onclick: newGame }),
+          fullBtn));
+      const toggleSet = () => {
+        if (!setPanel.hidden) { setPanel.hidden = true; return; }
+        const here = roster(), left = S.pool.filter(n => here.includes(n)).length || here.length;
+        const row = (text, ...kids) => el('div', { class: 'mj-set-row' }, el('span', { text }), kids);
+        const btn = (text, fn) => el('button', { class: 'w-btn', text, onclick: () => { setPanel.hidden = true; fn(); } });
+        setPanel.replaceChildren(...[
+          row('Words and pictures', btn('See the words', openWords)),
+          row(`Words done: ${S.seen.length} of ${ALL.length}`, btn('Start the words again', () => { S.seen = []; save(); })),
+          row('Pick children by name', btn(d.names ? 'Turn off' : 'Turn on', () => {
+            d.names = !d.names;
+            if (S.game?.turn?.phase === 'choose') S.game = L.skip(S.game);
+            save(); sync();
+          })),
+          useNames() ? row(`Names: ${left} of ${here.length} left`, btn('Start the names again', () => { S.pool = []; save(); })) : null,
+          row('Sound', btn(d.sound ? 'Turn off' : 'Turn on', () => { d.sound = !d.sound; if (!d.sound) globe.quiet(); save(); })),
+          !d.test && state.classes.length > 1 ? row('Class', classSwitch()) : null,
+          row('Test mode (made-up names)', btn(d.test ? 'Turn off' : 'Turn on', () => setTest(!d.test))),
+          d.test ? row('Play turns by itself', btn(autoOn ? 'Stop' : 'Play it for me', () => { autoOn = !autoOn; autoNext(); })) : null,
+          el('p', { class: 'mj-set-note', text: 'Games save as you go. Every word gets a turn before any word comes up again.' }),
+        ].filter(Boolean));
+        setPanel.hidden = false;
+      };
+
+      /* test mode: plays the whole game by itself, with some wrong taps on the way to the e */
+      let autoWait = false;
+      const autoNext = () => {
+        if (!autoOn || !d.test || autoWait) return;
+        autoWait = true;
+        later(() => {
+          autoWait = false;
+          const g = S.game;
+          if (!autoOn) return;
+          if (!g || g.done) { autoOn = false; return; }
+          if (L.ready(g)) { wake(); autoOn = false; return; }
+          const P = g.turn?.phase;
+          if (!g.turn && useNames()) { if (!spinning) spin(); }
+          else if (!P || P === 'choose') chooseCharm(rand(Array.from({ length: L.CHARMS }, (_, i) => i + 1).filter(n => !g.used.includes(n))));
+          else if (P === 'write') step(L.show);
+          else if (P === 'check') step(L.checked);
+          else if (P === 'find') {
+            const all = [...card.querySelectorAll('button.sg-l')];
+            (Math.random() < 0.3 ? all[0] : all[all.length - 1]).click();
+          } else unlock();
+          autoNext();
+        }, 450);
+      };
+
+      const render = () => {
+        setPanel.hidden = true;
+        const g = S.game;
+        root.replaceChildren(...[
+          d.test ? el('p', { class: 'mj-test-flag', text: 'Test mode: made-up names' }) : null,
+          host,
+          g ? (g.done && !ending ? results() : bar) : null,
+          setPanel,
+        ].filter(Boolean));
+        notes.replaceChildren();
+        if (!g) notes.append(startCard());
+        card = null; over = null;
+        globe.pause(false);
+        sync(); drawCard();
+      };
+      render();
+      return () => {
+        dead = true; autoOn = false;
+        timers.forEach(clearTimeout); timers.clear();
+        globe.destroy();
       };
     },
   },
