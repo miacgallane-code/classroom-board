@@ -2,7 +2,7 @@
    After the first visit everything the board needs is kept on this device, so it opens
    with no internet, and even if a network filter later blocks the site.
    Bump VERSION whenever the app files change so devices pick up the update. */
-const VERSION = 'v35';
+const VERSION = 'v36';
 const CACHE = `classroom-board-${VERSION}`;
 importScripts('./mixup-voice.js');   // the list of Mr MixUp's recorded lines (self.MIXUP_VOICE)
 const CORE = [
@@ -10,6 +10,7 @@ const CORE = [
   './mixup-data.js', './mixup-logic.js', './mixup-voice.js',
   ...(self.MIXUP_VOICE || []).map(id => `./mixup-audio/${id}.mp3`),
   ...['line-seed', 'line-bee', 'line-sun', 'line-rain', 'step-seed', 'step-bee', 'step-sun', 'step-rain', 'praise-1', 'praise-2', 'praise-3', 'praise-4', 'praise-5', 'praise-6'].map(c => `./audio/pip/${c}.mp3`),
+  './farm/index.html',
   './icon.svg', './icon-192.png', './icon-512.png',
   './fonts/EduNSWACTFoundation-VariableFont_wght.ttf',
 ];
@@ -39,6 +40,9 @@ self.addEventListener('activate', event => {
   })());
 });
 
+/* The farm activity is its own page inside the board. Every other page is the board itself. */
+const isFarm = path => /\/farm\/(index\.html)?$/.test(path);
+
 /* Only keep a fresh copy if it's genuinely ours: a filter's "blocked" page must never
    replace the real app in the cache. */
 async function looksRight(req, res) {
@@ -47,7 +51,7 @@ async function looksRight(req, res) {
   const path = new URL(req.url).pathname;
   if (path.endsWith('/') || path.endsWith('.html')) {
     if (!type.includes('text/html')) return false;
-    return (await res.clone().text()).includes('<title>Classroom Board</title>');
+    return (await res.clone().text()).includes(isFarm(path) ? '<title>Farm Sentences</title>' : '<title>Classroom Board</title>');
   }
   if (path.endsWith('.js')) return type.includes('javascript');
   if (path.endsWith('.css')) return type.includes('css');
@@ -63,7 +67,7 @@ self.addEventListener('fetch', event => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const key = ours && req.mode === 'navigate' ? './index.html' : req;
+    const key = ours && req.mode === 'navigate' ? (isFarm(url.pathname) ? './farm/index.html' : './index.html') : req;
     const cached = await cache.match(key, { ignoreSearch: ours });
     const fresh = ours ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req);
     const refresh = fresh.then(async res => {
