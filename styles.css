@@ -8,18 +8,24 @@
 
 /* ---------- Palette: white + muted pastels ---------- */
 :root {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --hover: #f4f4f7;
-  --line: #ebebef;
-  --line-strong: #d9d9e0;
-  --ink: #2f2e35;
-  --ink-soft: #6f6d78;
-  --ink-faint: #aeacb7;
-  --charcoal: #34333b;
+  --cream: #fbf6ec;
+  --cream-2: #f3ead7;
+  --paper: #fffaf0;
+  --cocoa: #3e2a1e;
+
+  --bg: var(--cream);
+  --surface: var(--paper);
+  --hover: #f1e7d3;
+  --line: #eadcc2;
+  --line-strong: #dccbb0;
+  --ink: var(--cocoa);
+  --ink-soft: #7a6555;
+  --ink-faint: #b8a896;
+  --charcoal: var(--cocoa);
 
   --ui: "Figtree", "Segoe UI", system-ui, sans-serif;
   --hand: "Edu NSW ACT Foundation", "Figtree", cursive;
+  --round: "Fredoka", var(--ui);
 
   --r-xl: 28px;
   --r-lg: 22px;
@@ -131,8 +137,8 @@ body.rail-hidden #rail { display: none; }
 body.rail-hidden #rail-show { display: block; }
 
 /* ---------- Stage ---------- */
-#stage { flex: 1; min-width: 0; position: relative; display: flex; background: var(--bg); }
-.slides-frame { flex: 1; width: 100%; height: 100%; border: 0; background: var(--bg); }
+#stage { flex: 1; min-width: 0; position: relative; display: flex; background: var(--cream); padding: 14px; }
+.slides-frame { flex: 1; width: 100%; height: 100%; border: 0; background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px #ece2cf; }
 body.dragging iframe { pointer-events: none; }
 
 .empty { margin: auto; text-align: center; padding: 24px; max-width: 540px; }

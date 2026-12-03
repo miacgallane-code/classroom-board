@@ -15,7 +15,7 @@ const CORE = [
   './fonts/EduNSWACTFoundation-VariableFont_wght.ttf',
 ];
 const OUTSIDE = [
-  'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap',
+  'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fredoka:wght@600;700&display=swap',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
 ];
