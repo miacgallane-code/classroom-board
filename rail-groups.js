@@ -10,8 +10,8 @@
   const K2_IDS = Object.freeze([...K2_TILES, ...K2_MENUS.maths, ...K2_MENUS.english]);
   const REMOVED = Object.freeze(['counter']);
   const LABELS = Object.freeze({
-    picker: 'Picker', groups: 'Groups', timer: 'Timer', gbg: 'Champions', dice: 'Dice', hush: 'Hush Bush', note: 'Note',
-    whiteboard: 'Whiteboards', pip: 'Pip', jewels: 'Magic Jewels', mixup: 'Mr MixUp', sleigh: "Santa's Sleigh", globe: 'Snow Globe',
+    picker: 'Picker', groups: 'Groups', timer: 'Timer', gbg: 'Cham­pions', dice: 'Dice', hush: 'Hush Bush', note: 'Note',
+    whiteboard: 'White­boards', pip: 'Pip', jewels: 'Magic Jewels', mixup: 'Mr MixUp', sleigh: "Santa's Sleigh", globe: 'Snow Globe',
     maths: 'Maths', english: 'English',
   });
 

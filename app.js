@@ -55,61 +55,18 @@ const icon = name => {
   if (pic) s.classList.add('ico-colour');
   return s;
 };
-/* every tool gets a little colour picture (on a 30 x 26 grid) in the same style as the whiteboard cards.
-   A function, so it's ready before the drawings further down; the line ICONS above are the fallback. */
+/* every tool gets a cut-paper picture: a block-colour shape with a few paper layers on top, sitting on a
+   cream paper tile (the scrapbook look). A function, so it's ready before the drawings further down;
+   the line ICONS above are the fallback. */
 function colourIcon(name) {
-  const N = '#2f3a5c', B = '#3f6fb3', Y = '#e9cf6b', G = '#7f9e5c', R = '#d7b6c2', RI = '#9c4e6a', O = '#cf7048',
-    SKY = '#a3bfc7', M = '#b69fb4', P = '#c8d29d', CR = '#f4efe3', W = '#fff';
+  const tool = paperIcon(name);
+  if (tool) return tool;
+  const N = '#2f3a5c', B = '#3f6fb3', Y = '#e9cf6b', G = '#7f9e5c', R = '#d7b6c2', SKY = '#a3bfc7', P = '#c8d29d', W = '#fff';
   const ln = (d, c = N, w = 1.5) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
   const pics = {
     /* a screen with a little picture on it */
     slides: () => `<rect x="3" y="2" width="24" height="16" rx="2" fill="${W}" stroke="${N}" stroke-width="1.5"/>`
       + `<path d="M6 15.5l5-6 4 4 3-2.5 6 4.5z" fill="${G}"/><circle cx="21" cy="7" r="2.2" fill="${Y}"/>` + ln('M15 18v4M10 23h10'),
-    /* a golden star with a sparkle */
-    picker: () => `<polygon points="15,3 17.5,9.6 24.5,10 19,14.4 20.9,21.2 15,17.3 9.1,21.2 11,14.4 5.5,10 12.5,9.6" fill="${Y}" stroke="${N}" stroke-width="1.4" stroke-linejoin="round"/>`
-      + ln('M25 3v4M23 5h4', RI, 1.3),
-    /* three friends */
-    groups: () => `<circle cx="8" cy="10" r="3.4" fill="${R}"/><path d="M2.5 22a5.5 5.5 0 0 1 11 0z" fill="${R}"/>`
-      + `<circle cx="22" cy="10" r="3.4" fill="${P}"/><path d="M16.5 22a5.5 5.5 0 0 1 11 0z" fill="${P}"/>`
-      + `<circle cx="15" cy="8" r="3.8" fill="${SKY}" stroke="${N}" stroke-width="1.2"/><path d="M9 23a6 6 0 0 1 12 0z" fill="${SKY}" stroke="${N}" stroke-width="1.2"/>`,
-    /* a die showing five */
-    dice: () => `<rect x="6" y="3" width="18" height="18" rx="4" fill="${W}" stroke="${N}" stroke-width="1.5" transform="rotate(-8 15 12)"/>`
-      + [[10.5, 8], [19, 7], [14.8, 12], [10.8, 17], [19.2, 16]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="${B}"/>`).join(''),
-    /* Pip peeking over a small whiteboard */
-    whiteboard: () => `<rect x="9" y="1" width="20" height="13" rx="1.2" fill="${W}" stroke="${N}" stroke-width="1.5"/>`
-      + ln('M15 7.5q1.7-2 3.4 0t3.4 0t3.4 0', B) + `<g transform="scale(.8)">${wbPip(12, 20, 'happy')}</g>`,
-    /* Pip herself */
-    pip: () => `<g transform="translate(-2 -2) scale(.22)">${PIP_SVG.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`,
-    /* a trophy */
-    gbg: () => `<path d="M9 3h12v6.5a6 6 0 0 1-12 0z" fill="${Y}" stroke="${N}" stroke-width="1.4" stroke-linejoin="round"/>`
-      + ln('M9 5.5H6.5a3 3 0 0 0 3.2 4.3M21 5.5h2.5a3 3 0 0 1-3.2 4.3', N, 1.3) + ln('M15 15.5v3.5', N, 1.4)
-      + `<rect x="10" y="19" width="10" height="4" rx="1.2" fill="${B}"/>` + ln('M13 7.5l1.4 1.4 2.8-2.8', W, 1.4),
-    /* a clock with a sweep of time */
-    timer: () => `<circle cx="15" cy="14" r="9.5" fill="${W}" stroke="${N}" stroke-width="1.5"/>`
-      + `<path d="M15 14V5.8A8.2 8.2 0 0 1 22.6 11z" fill="${R}"/>` + ln('M15 14V8.5M15 14l3.5 2', O, 1.7) + ln('M12.5 2.5h5', N, 1.6),
-    /* a bush with eyes peeking out */
-    hush: () => `<circle cx="9" cy="16" r="6" fill="${G}"/><circle cx="21" cy="16" r="6" fill="${G}"/><circle cx="15" cy="11.5" r="7.5" fill="${P}"/>`
-      + `<path d="M3 22h24" stroke="${N}" stroke-width="1.4" stroke-linecap="round"/>`
-      + `<circle cx="12.5" cy="11.5" r="2" fill="${W}"/><circle cx="17.5" cy="11.5" r="2" fill="${W}"/><circle cx="13" cy="11.8" r="1" fill="${N}"/><circle cx="18" cy="11.8" r="1" fill="${N}"/>`,
-    /* a jewel */
-    jewels: () => `<polygon points="8.5,3.5 21.5,3.5 27,9.5 15,23.5 3,9.5" fill="${M}" stroke="${N}" stroke-width="1.4" stroke-linejoin="round"/>`
-      + `<polygon points="8.5,3.5 21.5,3.5 27,9.5 3,9.5" fill="${SKY}"/>`
-      + ln('M3 9.5h24M11.5 3.5L9 9.5l6 14 6-14-2.5-6', N, 1.1) + ln('M7 6.5l1.5-1', W, 1.2),
-    /* a sleigh with a present */
-    sleigh: () => `<rect x="15" y="3" width="7" height="6" rx=".8" fill="${Y}"/>` + ln('M18.5 3v6M15 6h7', RI, 1.1)
-      + `<path d="M4 7h4.5l3 5.5h13v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="${R}" stroke="${N}" stroke-width="1.4" stroke-linejoin="round"/>`
-      + ln('M2.5 23.5h21a3 3 0 0 0 3-3', N, 1.5),
-    /* a snow globe with a tree inside */
-    globe: () => `<path d="M8.500 18.500h13l2 5h-17z" fill="${M}" stroke="${N}" stroke-width="1.4" stroke-linejoin="round"/>`
-      + `<circle cx="15" cy="10.500" r="9" fill="${W}" stroke="${N}" stroke-width="1.4"/><path d="M7.200 14.500q8-3 15.600 0a9 9 0 0 1-15.600 0z" fill="${SKY}"/>`
-      + `<path d="M15 4l4.500 10h-9z" fill="${G}"/><circle cx="15" cy="4.500" r="1.300" fill="${Y}"/>` + ln('M9.500 8h.01M20.500 7h.01M11 5.500h.01M20 11h.01', B, 1.6),
-    /* a woolly sheep */
-    mixup: () => ln('M10 19v4M15 19.5v3.5M19 19v4', N, 1.6)
-      + `<g fill="${CR}" stroke="#cbbf9f" stroke-width="1"><circle cx="9" cy="13.5" r="5"/><circle cx="14.5" cy="10" r="5.5"/><circle cx="19" cy="14" r="5"/><circle cx="13.5" cy="16" r="5"/></g>`
-      + `<ellipse cx="23.5" cy="13" rx="3.6" ry="4.4" fill="#4f4d58"/><circle cx="24.6" cy="11.8" r="1.1" fill="${W}"/><ellipse cx="20.8" cy="10" rx="1.8" ry="1" fill="#4f4d58"/>`,
-    /* a sticky note */
-    note: () => `<path d="M5 3h20v13l-6 6H5z" fill="${Y}" stroke="${N}" stroke-width="1.4" stroke-linejoin="round"/>`
-      + `<path d="M25 16h-6v6z" fill="#d8bb52" stroke="${N}" stroke-width="1.4" stroke-linejoin="round"/>` + ln('M9 8.5h12M9 12.5h8', N, 1.3),
     /* a screen with a green arrow down */
     install: () => `<rect x="3" y="2" width="24" height="16" rx="2" fill="${W}" stroke="${N}" stroke-width="1.5"/>`
       + ln('M15 5.5v8M11.5 10.5l3.5 3.5 3.5-3.5', G, 2) + ln('M15 18v4M10 23h10'),
@@ -124,6 +81,51 @@ function colourIcon(name) {
     hide: () => ln('M14 6l-7 7 7 7', B, 2.2) + ln('M23 6l-7 7 7 7', SKY, 2.2),
   };
   return pics[name] ? `<svg viewBox="0 0 30 26">${pics[name]()}</svg>` : '';
+}
+/* the paper tools. s = the shape (cut from block colour), l = the paper layers on top. viewBox 60. */
+function paperIcon(name) {
+  const C = { sun: '#f4c51f', tomato: '#ef6545', pool: '#3fa89c', sky: '#6fa6e0', gum: '#f08cba', lav: '#9b8fdc', olive: '#7f9a4a',
+    tang: '#f49625', peach: '#f6b48f', rust: '#c8673f', cream: '#fffaf0', cocoa: '#3e2a1e' };
+  const STAR = 'M50 6 C53 6 54 9 56 14 L64 33 L85 35 C91 36 93 39 89 44 L73 59 L78 81 C79 87 76 89 71 86 L51 74 L30 86 C25 89 22 87 23 81 L28 59 L12 44 C8 40 10 36 16 35 L37 33 L45 14 C47 9 48 6 50 6Z';
+  const stack = (txt, a, b, c, fs) => ({ s: `<rect x="12" y="9" width="34" height="22" rx="2" transform="rotate(-9 29 20)"/><rect x="16" y="7" width="32" height="22" rx="2" transform="rotate(7 32 18)"/><rect x="7" y="22" width="46" height="29" rx="4"/>`,
+    l: `<rect x="12" y="9" width="34" height="22" rx="2" transform="rotate(-9 29 20)" fill="${a}"/><rect x="16" y="7" width="32" height="22" rx="2" transform="rotate(7 32 18)" fill="${b}"/><rect x="7" y="22" width="46" height="29" rx="4" fill="${c}"/><text x="30" y="${36 + fs * .35}" text-anchor="middle" font-family="Fredoka, Figtree, sans-serif" font-weight="700" font-size="${fs}" fill="${C.cocoa}">${txt}</text>` });
+  const P = {
+    picker: { c: C.sun, s: `<path d="${STAR}" transform="translate(6 7) scale(.48)"/>`, l: `<circle cx="30" cy="32" r="7" fill="${C.tomato}"/>` },
+    groups: { c: C.pool, s: `<circle cx="16" cy="22" r="7"/><circle cx="44" cy="22" r="7"/><circle cx="30" cy="18" r="8"/><path d="M4 47c0-9 5-14 12-14s12 5 12 14zM32 47c0-9 5-14 12-14s12 5 12 14zM16 49c0-11 6-17 14-17s14 6 14 17z"/>`,
+      l: `<g fill="${C.gum}"><circle cx="16" cy="22" r="7"/><path d="M4 47c0-9 5-14 12-14s12 5 12 14z"/></g><g fill="${C.sun}"><circle cx="44" cy="22" r="7"/><path d="M32 47c0-9 5-14 12-14s12 5 12 14z"/></g><g fill="${C.pool}"><circle cx="30" cy="18" r="8"/><path d="M16 49c0-11 6-17 14-17s14 6 14 17z"/></g>` },
+    dice: { c: C.tomato, s: `<rect x="9" y="9" width="42" height="42" rx="9" transform="rotate(-8 30 30)"/>`,
+      l: `<g transform="rotate(-8 30 30)" fill="${C.cream}"><circle cx="20" cy="20" r="4"/><circle cx="40" cy="20" r="4"/><circle cx="30" cy="30" r="4"/><circle cx="20" cy="40" r="4"/><circle cx="40" cy="40" r="4"/></g>` },
+    timer: { c: C.pool, s: `<circle cx="30" cy="33" r="20"/><rect x="24" y="5" width="12" height="8" rx="3"/>`,
+      l: `<circle cx="30" cy="33" r="14" fill="${C.cream}"/><path d="M30 33V22M30 33l7 4" stroke="${C.tomato}" stroke-width="3.2" stroke-linecap="round"/><rect x="24" y="5" width="12" height="8" rx="3" fill="${C.sun}"/>` },
+    whiteboard: { c: C.lav, s: `<rect x="7" y="9" width="46" height="32" rx="4"/><rect x="14" y="38" width="6" height="16" rx="3" transform="rotate(14 17 46)"/><rect x="40" y="38" width="6" height="16" rx="3" transform="rotate(-14 43 46)"/>`,
+      l: `<rect x="12" y="14" width="36" height="22" rx="2" fill="${C.cream}"/><path d="M17 26q4-6 8 0t8 0 8 0" fill="none" stroke="${C.sky}" stroke-width="2.6" stroke-linecap="round"/>` },
+    hush: { c: C.olive, s: `<path d="M8 46c-5-8 0-17 8-15-1-9 9-14 15-8 4-6 15-3 14 5 8 0 11 11 5 18z"/>`,
+      l: `<path d="M16 46c-3-6 1-11 6-10 0-6 7-8 10-4 4-3 11 0 9 6 5 1 6 6 3 8z" fill="#a9c06a"/><circle cx="26" cy="40" r="1.6" fill="${C.cocoa}"/><circle cx="34" cy="40" r="1.6" fill="${C.cocoa}"/>` },
+    jewels: { c: C.gum, s: `<path d="M18 10h24l12 14-24 28L6 24z"/>`, l: `<path d="M6 24h48L30 52z" fill="#e0679f"/><path d="M24 24l6-14 6 14z" fill="#f8b7d4"/>` },
+    gbg: { c: C.tang, s: `<path d="M17 8h26v12c0 9-6 15-13 15S17 29 17 20zM26 35h8v8h-8zM18 43h24a3 3 0 0 1 3 3v5H15v-5a3 3 0 0 1 3-3z"/><path d="M17 12H9c0 8 4 11 9 12M43 12h8c0 8-4 11-9 12" fill="none" stroke-width="5" stroke-linecap="round"/>`,
+      l: `<path d="M18 43h24a3 3 0 0 1 3 3v5H15v-5a3 3 0 0 1 3-3z" fill="${C.rust}"/><path d="M30 14l2 4 4.4.5-3.3 3 1 4.3L30 23.5 25.9 25.8l1-4.3-3.3-3 4.4-.5z" fill="${C.sun}"/>` },
+    pip: { c: C.rust, s: `<ellipse cx="32" cy="34" rx="20" ry="13"/><ellipse cx="11" cy="31" rx="9" ry="5" transform="rotate(-8 11 31)"/><path d="M50 36q8 0 8 6-6 2-10-2z"/><rect x="20" y="42" width="6" height="9" rx="3"/><rect x="38" y="42" width="6" height="9" rx="3"/>`,
+      l: `<ellipse cx="11" cy="31" rx="9" ry="5" transform="rotate(-8 11 31)" fill="${C.cocoa}" opacity=".85"/><ellipse cx="34" cy="38" rx="11" ry="5" fill="${C.peach}"/><circle cx="24" cy="29" r="1.8" fill="${C.cocoa}"/>` },
+    sleigh: { c: C.tomato, s: `<path d="M10 18h8v14h22c6 0 9-4 10-10h5c-1 11-7 18-17 18H16c-4 0-6-3-6-6z"/><path d="M6 49h42c5 0 8-3 9-7" fill="none" stroke-width="4" stroke-linecap="round"/><rect x="18" y="38" width="4" height="11"/><rect x="38" y="38" width="4" height="11"/>`,
+      l: `<rect x="20" y="16" width="15" height="13" rx="2" fill="${C.sun}"/><path d="M27.5 16v13M20 22.5h15" stroke="${C.tomato}" stroke-width="2"/><path d="M6 49h42c5 0 8-3 9-7" fill="none" stroke="${C.rust}" stroke-width="4" stroke-linecap="round"/>` },
+    globe: { c: C.sky, s: `<circle cx="30" cy="26" r="19"/><path d="M14 43h32l3 11H11z"/>`,
+      l: `<path d="M14 43h32l3 11H11z" fill="${C.rust}"/><path d="M17 35q13-9 26 0v5H17z" fill="${C.cream}"/><circle cx="24" cy="18" r="1.8" fill="${C.cream}"/><circle cx="35" cy="13" r="1.5" fill="${C.cream}"/><circle cx="39" cy="24" r="1.8" fill="${C.cream}"/><circle cx="21" cy="27" r="1.3" fill="${C.cream}"/>` },
+    mixup: { c: '#f7c6d6', s: `<path d="M12 41c-5 0-7-6-3-9-2-5 3-9 7-7 1-5 7-7 11-4 3-4 10-3 11 2 5-1 9 4 7 8 4 2 3 9-2 10z"/><rect x="18" y="42" width="5" height="10" rx="2.5"/><rect x="33" y="42" width="5" height="10" rx="2.5"/><ellipse cx="47" cy="27" rx="8" ry="9"/>`,
+      l: `<ellipse cx="47" cy="27" rx="8" ry="9" fill="${C.cocoa}"/><circle cx="49" cy="25" r="1.7" fill="${C.cream}"/><rect x="18" y="42" width="5" height="10" rx="2.5" fill="${C.cocoa}"/><rect x="33" y="42" width="5" height="10" rx="2.5" fill="${C.cocoa}"/>` },
+    /* a sticky note with a folded corner (new for the board; not in the mockups) */
+    note: { c: C.sun, s: `<path d="M9 8h42v31L38 52H9z"/>`,
+      l: `<path d="M51 39H38v13z" fill="${C.rust}"/><path d="M16 21h26M16 30h20" stroke="${C.cocoa}" stroke-width="3" stroke-linecap="round" opacity=".75"/>` },
+    maths: { c: C.sky, ...stack('1+2', C.sun, C.pool, C.sky, 14) },
+    english: { c: C.gum, ...stack('abc', C.tang, C.lav, C.gum, 15) },
+  };
+  const o = P[name];
+  if (!o) return '';
+  return `<svg viewBox="0 0 62 62"><rect x="3" y="4.5" width="58" height="58" rx="9" fill="${C.cocoa}" opacity=".12"/><rect x="2" y="2" width="58" height="58" rx="9" fill="${C.cream}" filter="url(#cut)"/>`
+    + `<g transform="translate(9 8) scale(.73)">`
+    + `<g fill="${C.cocoa}" stroke="${C.cocoa}" stroke-width="8" stroke-linejoin="round" opacity=".17" transform="translate(1.6 2.4)">${o.s}</g>`
+    + `<g fill="${C.cream}" stroke="${C.cream}" stroke-width="8" stroke-linejoin="round" filter="url(#cut)">${o.s}</g>`
+    + `<g fill="${o.c}" stroke="${o.c}" filter="url(#cut)">${o.s}</g>`
+    + `<g filter="url(#cut)">${o.l}</g></g></svg>`;
 }
 document.querySelectorAll('[data-icon]').forEach(n => n.replaceWith(icon(n.dataset.icon)));
 
@@ -3525,6 +3527,7 @@ function openWidget(id) {
   layer.append(node);
   rebuild(id);
   railButtons[id].setAttribute('aria-pressed', 'true');
+  syncMenus();
   save();
 }
 
@@ -3537,19 +3540,43 @@ function closeWidget(id) {
   delete live[id];
   state.widgets[id].open = false;
   railButtons[id].setAttribute('aria-pressed', 'false');
+  syncMenus();
   save();
 }
 
 addEventListener('resize', () => Object.values(live).forEach(w => w.place()));
 
 /* ---------- rail ---------- */
+/* every day tools for all classes; then, after a gap, the K–2 tools (only for classes ticked K–2).
+   Maths and English open a little list of their games inside the side bar. */
+const RG = RailGroups;
 const railButtons = {};
-for (const [id, def] of Object.entries(WIDGETS)) {
-  railButtons[id] = el('button', { class: 'rail-btn tone-' + def.tone, 'aria-pressed': 'false',
-    onclick: () => live[id] ? closeWidget(id) : openWidget(id) },
-    icon(def.icon), el('span', { text: def.title }));
-  $('#rail-widgets').append(railButtons[id]);
+const tile = (key, extra = {}) => el('button', { class: 'rail-tile', 'aria-pressed': 'false', title: WIDGETS[key]?.title || RG.LABELS[key], ...extra },
+  icon(key), el('span', { text: RG.LABELS[key] }));
+for (const id of [...RG.EVERYDAY, ...RG.K2_IDS]) {
+  if (!WIDGETS[id]) continue;
+  railButtons[id] = tile(id, { onclick: () => live[id] ? closeWidget(id) : openWidget(id) });
 }
+const menuBtns = {};
+const railInl = el('div', { class: 'rail-inl', hidden: true });
+let openMenu = null;
+const showMenu = key => {
+  openMenu = key;
+  Object.entries(menuBtns).forEach(([k, b]) => b.setAttribute('aria-expanded', String(k === key)));
+  railInl.hidden = !key;
+  railInl.replaceChildren(...(key ? RG.K2_MENUS[key].filter(id => railButtons[id]).map(id => railButtons[id]) : []));
+};
+for (const key of Object.keys(RG.K2_MENUS)) {
+  menuBtns[key] = tile(key, { class: 'rail-tile rail-menu', 'data-menu': key, 'aria-expanded': 'false',
+    onclick: () => showMenu(openMenu === key ? null : key) });
+}
+/* a Maths or English tile looks pressed while one of its games is open */
+function syncMenus() {
+  for (const [key, b] of Object.entries(menuBtns)) b.setAttribute('aria-pressed', String(RG.K2_MENUS[key].some(id => live[id])));
+}
+$('#rail-everyday').append(...RG.EVERYDAY.filter(id => railButtons[id]).map(id => railButtons[id]));
+$('#rail-k2').append(...RG.K2_TILES.filter(id => railButtons[id]).map(id => railButtons[id]), menuBtns.maths, menuBtns.english, railInl);
+document.addEventListener('pointerdown', e => { if (openMenu && !e.target.closest('#rail')) showMenu(null); });
 $('#btn-full').addEventListener('click', () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen?.().catch(() => {});
