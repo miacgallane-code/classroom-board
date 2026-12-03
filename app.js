@@ -33,7 +33,6 @@ const ICONS = {
   picker: '<path d="M12 3.5l2.5 5.3 5.8.8-4.2 4 1 5.8-5.1-2.8-5.1 2.8 1-5.8-4.2-4 5.8-.8z"/>',
   groups: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.6.5 4.5 2.9 4.5 5.8"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.1" fill="currentColor" stroke="none"/>',
-  counter: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M7 9h4M9 7v4M13 15h4"/>',
   timer: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4"/>',
   note: '<path d="M5 4.5h14v9.5l-5 5H5z"/><path d="M19 14h-5v5"/>',
   hush: '<path d="M4.5 19.5c0-8.3 6.2-14.5 15-15 0 8.8-6.2 15-15 15z"/><path d="M4.5 19.5l8-8"/>',
@@ -76,9 +75,6 @@ function colourIcon(name) {
     /* a die showing five */
     dice: () => `<rect x="6" y="3" width="18" height="18" rx="4" fill="${W}" stroke="${N}" stroke-width="1.5" transform="rotate(-8 15 12)"/>`
       + [[10.5, 8], [19, 7], [14.8, 12], [10.8, 17], [19.2, 16]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="${B}"/>`).join(''),
-    /* tally marks on a card */
-    counter: () => `<rect x="3" y="3" width="24" height="19" rx="3" fill="${CR}" stroke="${N}" stroke-width="1.5"/>`
-      + ln('M8.5 7.5v10M12.5 7.5v10M16.5 7.5v10M20.5 7.5v10', B, 1.6) + ln('M6.5 15.5l16-6', O, 1.8),
     /* Pip peeking over a small whiteboard */
     whiteboard: () => `<rect x="9" y="1" width="20" height="13" rx="1.2" fill="${W}" stroke="${N}" stroke-width="1.5"/>`
       + ln('M15 7.5q1.7-2 3.4 0t3.4 0t3.4 0', B) + `<g transform="scale(.8)">${wbPip(12, 20, 'happy')}</g>`,
@@ -150,6 +146,7 @@ let state = fresh();
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
 if (!state.classes.length) state.classes = fresh().classes;
 state.classDeck ||= {};
+state.widgets = RailGroups.dropRemoved(state.widgets || {});
 const writeNow = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 let saveTimer;
 const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(writeNow, 150); };
@@ -532,7 +529,7 @@ $('#btn-class').addEventListener('click', openClassDialog);
 /* ---------- switching class (a new class every lesson) ---------- */
 function refreshClass() {
   $('#rail-class-name').textContent = activeClass().name || 'Untitled class';
-  ['picker', 'groups', 'counter', 'whiteboard', 'gbg', 'jewels', 'globe'].forEach(rebuild);
+  ['picker', 'groups', 'whiteboard', 'gbg', 'jewels', 'globe'].forEach(rebuild);
 }
 function switchClass(id) {
   state.activeClass = id;
@@ -1023,35 +1020,6 @@ const WIDGETS = {
     },
   },
 
-  counter: {
-    title: 'Counter', icon: 'counter', tone: 'blue', w: 320, h: 240,
-    build(root, d) {
-      /* scores are kept per class; a new class starts with the same counter names at 0 */
-      d.byClass ||= {};
-      const template = Object.values(d.byClass)[0] || d.rows || [{ name: 'Count' }];
-      const rows = d.byClass[activeClass().id] ||= template.map(r => ({ name: r.name, n: 0 }));
-      const list = el('div', { class: 'counters' });
-      const draw = () => {
-        list.style.setProperty('--rows', rows.length);
-        list.replaceChildren(...rows.map((r, i) => {
-          const n = el('span', { class: 'n', text: r.n });
-          const bump = by => { r.n += by; n.textContent = r.n; save(); };
-          return el('div', { class: 'counter' },
-            el('input', { value: r.name, 'aria-label': 'Counter name', oninput: e => { r.name = e.target.value; save(); } }),
-            el('button', { class: 'pm minus', text: '−', 'aria-label': 'Take one away', onclick: () => bump(-1) }),
-            n,
-            el('button', { class: 'pm', text: '+', 'aria-label': 'Add one', onclick: () => bump(1) }),
-            rows.length > 1 && el('button', { class: 'del', text: '✕', 'aria-label': `Remove ${r.name}`, onclick: () => { rows.splice(i, 1); save(); draw(); } }));
-        }));
-      };
-      draw();
-      root.append(list, el('div', { class: 'w-row' },
-        el('button', { class: 'w-btn', text: '+ Add counter', onclick: () => {
-          if (rows.length < 6) { rows.push({ name: `Team ${rows.length + 1}`, n: 0 }); save(); draw(); }
-        } }),
-        el('button', { class: 'w-btn', text: 'Reset to 0', onclick: () => { rows.forEach(r => r.n = 0); save(); draw(); } })));
-    },
-  },
 
   whiteboard: {
     title: 'Whiteboards', icon: 'whiteboard', tone: 'pistachio', w: 780, h: 380,
