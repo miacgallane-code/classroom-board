@@ -1282,6 +1282,7 @@ const WIDGETS = {
           winners.forEach(t => { t.wins += 1; });
         }
         g.result = { winners: winners.map(t => t.id) };
+        d.tucked = false;   // the winner always shows, even if Champions was tucked away
         save(); draw();
       };
       const newGame = () => {
@@ -1319,6 +1320,16 @@ const WIDGETS = {
       const draw = () => {
         const winners = new Set(g.result?.winners || []);
         const done = !!g.result;
+
+        /* tucked away: just a small pill with each team's colour and score; tap it to open again */
+        if (d.tucked && !done) {
+          clock = goBtn = null;
+          root.replaceChildren(el('button', { class: 'ch-pill', 'aria-label': 'Open Class Champions', onclick: () => { d.tucked = false; save(); draw(); } },
+            g.teams.map((t, i) => el('span', { class: 'ch-pill-t' },
+              el('i', { style: `background:${CL.colour(i).c}` }), String(t.score))),
+            el('small', { text: '▲ Class Champions' })));
+          return;
+        }
 
         const teams = el('div', { class: 'ch-teams' }, g.teams.map((t, i) => {
           const name = t.name || `Team ${i + 1}`;
@@ -1359,7 +1370,9 @@ const WIDGETS = {
           g.minutes ? el('div', { class: 'ch-clock' }, clock, goBtn) : null,
           el('div', { class: 'ch-btns' },
             el('button', { class: 'ch-b dark', text: done ? 'New game' : 'Finish', onclick: done ? newGame : finish }),
-            el('button', { class: 'ch-b', text: '⋯', title: 'Set up', 'aria-label': 'Set up the game', onclick: openGbgDialog })));
+            el('button', { class: 'ch-b', text: '⋯', title: 'Set up', 'aria-label': 'Set up the game', onclick: openGbgDialog }),
+            el('button', { class: 'ch-b', text: '▼', title: 'Tuck away', 'aria-label': 'Tuck Class Champions away',
+              onclick: () => { d.tucked = true; save(); draw(); } })));
 
         let result = null;
         if (done) {
