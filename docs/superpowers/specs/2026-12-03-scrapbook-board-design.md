@@ -60,9 +60,9 @@ The teacher picked stages.
   - An **English** tile that opens Santa's Sleigh and Snow Globe.
   - Maths and English open **inside the side bar**, as a small list just under the tile. No connecting lines.
 - **Counter is removed** from the board.
-- **Edit classes** gains a tick box: "This is a K–2 class", stored per class. *(Builder's calls:)*
-  - Classes that already exist when Stage 1 ships start **ticked**, so nothing disappears on day one. The teacher unticks the classes that aren't K–2. New classes start unticked.
-  - Switching to a class that isn't K–2 hides any open K–2 tools. Their saved progress is kept, and they come back when the teacher switches back.
+- **Edit classes** gains a tick box: "This is a K–2 class", stored per class.
+  - The teacher also teaches 3–6 classes, which must never show the K–2 tools. So **every class starts unticked**, including the ones that already exist. The teacher ticks their K–2 classes once in Edit classes after Stage 1 ships. *(Decided with the teacher.)*
+  - *(Builder's call)* Switching to a class that isn't K–2 hides any open K–2 tools. Their saved progress is kept, and they come back when the teacher switches back.
 
 ### Student picker (Stage 2)
 
