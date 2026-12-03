@@ -26,6 +26,8 @@ const shuffle = arr => {
   return a;
 };
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+/* the children's painted patterns (#pp0 to #pp23), used by the student picker's stars */
+$('#pats').innerHTML = Patterns.markup('pp');
 
 /* line icons (static markup, never user text) */
 const ICONS = {

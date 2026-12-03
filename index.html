@@ -14,7 +14,12 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="cut" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="1" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2"/></filter></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="cut" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="1" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2"/></filter><defs>
+  <filter id="paint" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.02 0.09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="1"/><feColorMatrix type="matrix" values="0 0 0 0 .25  0 0 0 0 .17  0 0 0 0 .1  0 0 0 -.9 .55"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  <pattern id="tape" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#d1caea"/><rect width="3.5" height="7" fill="#fffaf0"/></pattern>
+  <path id="starP" d="M50 6 C53 6 54 9 56 14 L64 33 L85 35 C91 36 93 39 89 44 L73 59 L78 81 C79 87 76 89 71 86 L51 74 L30 86 C25 89 22 87 23 81 L28 59 L12 44 C8 40 10 36 16 35 L37 33 L45 14 C47 9 48 6 50 6Z"/>
+</defs><defs id="pats"></defs></svg>
 
 <nav id="rail" aria-label="Board tools">
   <button class="rail-btn rail-class" id="btn-switch" aria-label="Switch class"><span class="rail-kicker">Class</span><span id="rail-class-name">My class</span></button>
