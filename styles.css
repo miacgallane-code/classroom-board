@@ -506,7 +506,9 @@ input.wb-in { font-weight: 600; color: var(--t-ink); }
   display: block; background: var(--paper); padding: max(2px, .2vw) max(6px, .65vw) max(2px, .22vw); font: 700 1em/1.15 Fredoka, var(--ui);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.ch-stk { flex: none; display: flex; flex-wrap: nowrap; align-items: center; }
+/* room for 5 overlapping stars and "+n" from the start, so the row never wraps mid-game and the slide never jumps */
+.ch-stk { flex: none; display: flex; flex-wrap: nowrap; align-items: center;
+  min-width: calc(max(14px, 1.05vw) * 5 - max(7px, .5vw) * 4 + max(26px, 2vw)); height: max(18px, 1.3vw); }
 .ch-stk svg { width: max(14px, 1.05vw); height: max(14px, 1.05vw); flex: none; overflow: visible; }
 .ch-stk svg + svg { margin-left: min(-7px, -.5vw); }
 .ch-more { font: 700 max(11px, .8vw) Fredoka, var(--ui); color: #a08670; margin-left: .2vw; }

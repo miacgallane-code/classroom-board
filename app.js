@@ -1371,7 +1371,7 @@ const WIDGETS = {
           el('div', { class: 'ch-btns' },
             el('button', { class: 'ch-b dark', text: done ? 'New game' : 'Finish', onclick: done ? newGame : finish }),
             el('button', { class: 'ch-b', text: '⋯', title: 'Set up', 'aria-label': 'Set up the game', onclick: openGbgDialog }),
-            el('button', { class: 'ch-b', text: '▼', title: 'Tuck away', 'aria-label': 'Tuck Class Champions away',
+            !done && el('button', { class: 'ch-b', text: '▼', title: 'Tuck away', 'aria-label': 'Tuck Class Champions away',
               onclick: () => { d.tucked = true; save(); draw(); } })));
 
         let result = null;
