@@ -3554,6 +3554,8 @@ function openWidget(id) {
     let moving = !slop;
     if (moving) document.body.classList.add('dragging');
     const move = ev => {
+      /* the button came up somewhere we didn't hear about (e.g. outside a bare card): stop, don't follow the mouse */
+      if (!ev.buttons) { end(); return; }
       const dx = ev.clientX - start.px, dy = ev.clientY - start.py;
       if (!moving) {
         if (Math.hypot(dx, dy) < slop) return;
