@@ -341,19 +341,22 @@ function create(host, opts) {
 
   const api = {
     /* used: the charms already spent. canPick: a child can choose a charm now. done: the globe is already awake */
-    sync({ used, canPick = false, done = false }) {
+    /* charms: the ones in this game, numbered 1, 2, 3… in that order. The others are put away. */
+    sync({ used, charms = range(20).map(i => i + 1), canPick = false, done = false }) {
       svg.querySelectorAll('.sg-spot').forEach(s => {
-        const gone = used.includes(+s.dataset.n);
+        const place = charms.indexOf(+s.dataset.n), gone = place < 0 || used.includes(+s.dataset.n);
+        s.classList.toggle('away', place < 0);
+        if (place >= 0) s.querySelector('.sg-num').textContent = String(place + 1);
         s.classList.toggle('open', gone);
         s.setAttribute('tabindex', gone || done ? '-1' : '0');
         s.setAttribute('aria-hidden', String(gone || done));
-        s.setAttribute('aria-label', `Charm ${s.dataset.n}`);
+        s.setAttribute('aria-label', `Charm ${place + 1}`);
       });
-      const ready = used.length >= 20;
-      svg.style.setProperty('--frost', (1 - Math.pow(Math.min(used.length, 20) / 20, 7) * 0.3).toFixed(3));
+      const spent = used.filter(n => charms.includes(n)).length, ready = spent >= charms.length;
+      svg.style.setProperty('--frost', (1 - Math.pow(Math.min(1, spent / charms.length), 7) * 0.3).toFixed(3));
       host.classList.toggle('picking', canPick);
       star.classList.toggle('ready', ready && !done);
-      star.setAttribute('aria-label', done ? 'Gold star' : ready ? 'Gold star, ready to tap' : 'Gold star, locked until all 20 charms are used');
+      star.setAttribute('aria-label', done ? 'Gold star' : ready ? 'Gold star, ready to tap' : `Gold star, locked until all ${charms.length} charms are used`);
       if (done && startAt === null) {   // opened again after the ending: show the town straight away
         startAt = clock() - END - 0.1; popped = ended = true;
         host.classList.add('done');

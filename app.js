@@ -2639,6 +2639,7 @@ const WIDGETS = {
       node?.classList.toggle('mj-max', !!d.max);
       const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
       d.sound ??= true; d.names ??= true; d.byClass ||= {};
+      d.size = L.howMany(d.size ?? L.CHARMS);   // how many words a new game has
       const cls = activeClass();
       const S = d.byClass[d.test ? 'test' : cls.id] ||= {};
       S.pool ||= []; S.seen ||= [];
@@ -2680,13 +2681,14 @@ const WIDGETS = {
       const sync = () => {
         const g = S.game, live = !!g && !g.done, ready = live && L.ready(g);
         const choosing = live && !ready && !spinning && (g.turn ? g.turn.phase === 'choose' : !useNames());
-        globe.sync({ used: g ? g.used : [], canPick: choosing, done: !!g?.done && !ending });
+        /* before a game starts, the globe shows as many charms as the number chosen on the start card */
+        globe.sync({ used: g ? g.used : [], charms: g ? L.charmsOf(g) : L.charmsFor(d.size), canPick: choosing, done: !!g?.done && !ending });
         spinBtn.hidden = !useNames();
         spinBtn.disabled = !live || ready || !!g.turn || spinning;
         skipBtn.hidden = spinning || !live || g.turn?.phase !== 'choose' || !g.turn.child;
         endBtn.disabled = !live || spinning;
         fullBtn.textContent = d.max ? 'Exit full screen' : 'Full screen';
-        info.textContent = live ? `${g.used.length} of ${L.CHARMS}` : '';
+        info.textContent = live ? `${g.used.length} of ${L.charmsOf(g).length}` : '';
         nameBox.style.visibility = live ? '' : 'hidden';   // keeps its space, so the globe doesn't jump
         if (spinning) return;
         const text = !live ? '' : ready ? 'Tap the gold star!' : g.turn?.child ? `${g.turn.child}, pick a charm` : useNames() ? 'Who will pick a charm?' : 'Pick a charm';
@@ -2739,7 +2741,7 @@ const WIDGETS = {
       const wake = () => {
         const g = S.game;
         if (!g || g.done || card || over) return;
-        if (!L.ready(g)) { globe.locked(); toast('Use all 20 charms to open the star'); return; }
+        if (!L.ready(g)) { globe.locked(); toast(`Use all ${L.charmsOf(g).length} charms to open the star`); return; }
         ending = true; setPanel.hidden = true;
         step(L.wake);
         globe.wake();
@@ -2840,16 +2842,35 @@ const WIDGETS = {
       };
 
       /* ---- start, end and settings ---- */
-      const startGame = () => { S.game = L.newGame(ALL, S.seen); save(); render(); autoNext(); };
+      const startGame = () => { S.game = L.newGame(ALL, S.seen, d.size); save(); render(); autoNext(); };
       const endGame = () => {
         if (!S.game || S.game.done || !confirm('End this game now? The frost will come back. Words you haven’t done yet will come up next time.')) return;
         S.game = null; save(); rebuild('globe');
       };
       const newGame = () => { S.game = null; save(); rebuild('globe'); };
       const setTest = on => { d.test = on; save(); rebuild('globe'); };
+      /* how many words this game: a few quick choices, or − and + for any number from 1 to 20 */
+      const sizePicker = () => {
+        const shown = el('b', { class: 'sg-size-n', 'aria-live': 'polite' });
+        const quick = [5, 10, 15, 20].map(n => el('button', { class: 'w-btn sg-size-q', text: String(n), 'aria-label': `${n} words`, onclick: () => setSize(n) }));
+        const less = el('button', { class: 'w-btn round', text: '−', 'aria-label': 'One less word', onclick: () => setSize(d.size - 1) });
+        const more = el('button', { class: 'w-btn round', text: '+', 'aria-label': 'One more word', onclick: () => setSize(d.size + 1) });
+        const show = () => {
+          shown.textContent = `${d.size} ${d.size === 1 ? 'word' : 'words'}`;
+          quick.forEach(b => { const on = +b.textContent === d.size; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+          less.disabled = d.size <= 1; more.disabled = d.size >= L.CHARMS;
+        };
+        const setSize = n => { d.size = L.howMany(n); save(); show(); sync(); };
+        show();
+        return el('div', { class: 'sg-size', role: 'group', 'aria-label': 'How many words' },
+          el('span', { class: 'sg-size-label', text: 'How many words?' }),
+          el('span', { class: 'sg-size-row' }, less, shown, more),
+          el('span', { class: 'sg-size-row' }, quick));
+      };
       const startCard = () => el('div', { class: 'sg-start' },
         el('h3', { text: 'What’s inside the snow globe?' }),
         el('p', { text: 'Spell the words to melt the frost.' }),
+        sizePicker(),
         el('div', { class: 'w-row' },
           el('button', { class: 'w-btn go', text: 'Start', onclick: startGame }),
           el('button', { class: 'w-btn', text: 'See the words', onclick: openWords }),
@@ -2900,7 +2921,7 @@ const WIDGETS = {
           if (L.ready(g)) { wake(); autoOn = false; return; }
           const P = g.turn?.phase;
           if (!g.turn && useNames()) { if (!spinning) spin(); }
-          else if (!P || P === 'choose') chooseCharm(rand(Array.from({ length: L.CHARMS }, (_, i) => i + 1).filter(n => !g.used.includes(n))));
+          else if (!P || P === 'choose') chooseCharm(rand(L.charmsOf(g).filter(n => !g.used.includes(n))));
           else if (P === 'write') step(L.show);
           else if (P === 'check') step(L.checked);
           else if (P === 'find') {

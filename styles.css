@@ -1259,6 +1259,14 @@ body.rail-hidden .widget.docked { left: 0 !important; }
 .sg-start h3 { margin: 0; font-family: var(--hand); font-weight: 600; font-size: clamp(22px, 7.5cqh, 42px); line-height: 1.1; }
 .sg-start p { margin: 0; font-size: 17px; color: var(--sg-soft); }
 .sg-start .sg-small { font-size: 14px; }
+.sg-size { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; padding: 2px 0 4px; }
+.sg-size-label { font-family: var(--hand); font-weight: 600; font-size: 20px; color: var(--sg-ink); }
+.sg-size-row { display: inline-flex; align-items: center; gap: 6px; }
+.sg-size-n { min-width: 4.6em; text-align: center; font-family: var(--hand); font-weight: 600; font-size: 22px; color: var(--sg-violet); }
+.sg-size .w-btn { min-height: 34px; }
+.sg-size-q { min-width: 46px; padding: 4px 10px; font-size: 16px; }
+.sg-size-q.on { background: var(--sg-gold); border-color: #E0A021; color: var(--sg-ink); }
+.sg-spot.away { display: none; }
 .sg-root .w-btn.go { background: var(--sg-violet); border-color: var(--sg-violet); }
 .sg-toast {
   position: absolute; left: 50%; top: 4%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;

@@ -30,11 +30,23 @@
     return shuffle([...a.slice(0, k), ...rest.slice(0, n - k)], random);
   };
 
+  /* which of the 20 charm places to use for n words: split between the two sides, spread top to bottom.
+     Charms 1 to 10 are on the left, 11 to 20 on the right. */
+  const charmsFor = n => {
+    const side = (k, first) => Array.from({ length: k }, (_, i) => first + Math.round((i + 0.5) * 10 / k - 0.5));
+    const left = Math.ceil(n / 2);
+    return [...side(left, 1), ...side(n - left, 11)];
+  };
+  const howMany = n => (Number.isFinite(Number(n)) && n !== '' && n != null ? Math.min(CHARMS, Math.max(1, Math.round(Number(n)))) : CHARMS);
+  /* the charms in this game (games saved before you could choose how many always had all 20) */
+  const charmsOf = g => g.charms || charmsFor(CHARMS);
+
   /* words still waiting for a turn come first; only then do earlier words fill the gaps */
-  const newGame = (words, seen, random = Math.random) => {
-    const waiting = mixed(words.filter(w => !seen.includes(w)), CHARMS, random);
-    const again = mixed(words.filter(w => !waiting.includes(w)), CHARMS - waiting.length, random);
-    return { queue: [...waiting, ...again], used: [], spelled: [], turn: null, done: false };
+  const newGame = (words, seen, size = CHARMS, random = Math.random) => {
+    const n = howMany(size);
+    const waiting = mixed(words.filter(w => !seen.includes(w)), n, random);
+    const again = mixed(words.filter(w => !waiting.includes(w)), n - waiting.length, random);
+    return { queue: [...waiting, ...again], charms: charmsFor(n), used: [], spelled: [], turn: null, done: false };
   };
   /* remember a spelled word. Once every word has had a turn, the list starts again. */
   const mark = (words, seen, word) => {
@@ -54,7 +66,7 @@
   const turnTo = (g, changes) => ({ ...g, turn: { ...g.turn, ...changes } });
 
   const pick = (g, child) => (g.done || g.turn || ready(g) ? g : { ...g, turn: { child, phase: 'choose' } });
-  const choose = (g, charm) => (inPhase(g, 'choose') && charm >= 1 && charm <= CHARMS && !g.used.includes(charm)
+  const choose = (g, charm) => (inPhase(g, 'choose') && charmsOf(g).includes(charm) && !g.used.includes(charm)
     ? turnTo(g, { charm, word: g.queue[0], phase: 'write' }) : g);
   const putBack = g => (inPhase(g, 'write') ? { ...g, turn: { child: g.turn.child, phase: 'choose' } } : g);
   const show = g => (inPhase(g, 'write') ? turnTo(g, { phase: 'check' }) : g);
@@ -63,10 +75,10 @@
   const unlock = g => (inPhase(g, 'found')
     ? { ...g, used: [...g.used, g.turn.charm], spelled: [...g.spelled, g.turn.word], queue: g.queue.slice(1), turn: null } : g);
   const skip = g => (inPhase(g, 'choose') ? { ...g, turn: null } : g);
-  function ready(g) { return g.used.length >= CHARMS; }
+  function ready(g) { return g.used.length >= charmsOf(g).length; }
   const wake = g => (ready(g) && !g.turn ? { ...g, done: true } : g);
 
-  const api = { CHARMS, sounds, vowelOf, newGame, mark, nextName, pick, choose, putBack, show, checked, tap, unlock, skip, ready, wake };
+  const api = { CHARMS, charmsFor, charmsOf, howMany, sounds, vowelOf, newGame, mark, nextName, pick, choose, putBack, show, checked, tap, unlock, skip, ready, wake };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.GLOBE_LOGIC = api;
 })(typeof window !== 'undefined' ? window : globalThis);

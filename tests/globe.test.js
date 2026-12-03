@@ -130,6 +130,49 @@ test('the middle star stays locked until all 20 charms are used', () => {
   assert.equal(G.wake(g).done, true);
 });
 
+test('a game can have any number of words from 1 to 20, with that many charms', () => {
+  for (const n of [1, 3, 5, 8, 10, 13, 20]) {
+    const g = G.newGame(ALL, [], n);
+    assert.equal(g.queue.length, n);
+    assert.equal(new Set(g.queue).size, n);
+    assert.equal(g.charms.length, n);
+    assert.equal(new Set(g.charms).size, n);
+    assert.ok(g.charms.every(c => c >= 1 && c <= 20));
+    const left = g.charms.filter(c => c <= 10).length;
+    assert.ok(Math.abs(left - (n - left)) <= 1, `${n} charms split ${left} and ${n - left}`);
+  }
+  assert.equal(G.newGame(ALL, [], 0).queue.length, 1);
+  assert.equal(G.newGame(ALL, [], 99).queue.length, 20);
+});
+
+test('in a short game the star opens after the last charm, and hidden charms can’t be picked', () => {
+  let g = G.newGame(ALL, [], 5);
+  const hidden = [...Array(20).keys()].map(i => i + 1).find(c => !g.charms.includes(c));
+  assert.equal(G.choose(G.pick(g, 'Ava'), hidden).turn.phase, 'choose');
+  g.charms.slice(0, 4).forEach(c => { g = play(g, c); });
+  assert.equal(G.ready(g), false);
+  g = play(g, g.charms[4]);
+  assert.equal(G.ready(g), true);
+  assert.equal(G.wake(g).done, true);
+  assert.equal(G.pick(g, 'Ben').turn, null);
+});
+
+test('short games still give every word a turn before any repeats', () => {
+  let seen = [];
+  const order = [];
+  for (let k = 0; k < 11; k++) {
+    let g = G.newGame(ALL, seen, 5);
+    g.charms.forEach(c => { const w = g.queue[0]; g = play(g, c); seen = G.mark(ALL, seen, w); order.push(w); });
+  }
+  assert.equal(new Set(order.slice(0, 54)).size, 54);
+});
+
+test('a game saved before you could choose how many still has 20 charms', () => {
+  const old = { queue: ALL.slice(0, 20), used: [], spelled: [], turn: null, done: false };
+  assert.equal(G.charmsOf(old).length, 20);
+  assert.equal(G.ready({ ...old, used: [1, 2, 3] }), false);
+});
+
 test('names come up once each before anyone repeats, and skip anyone away', () => {
   let pool = [];
   const names = ['Ava', 'Ben', 'Cy'], got = [];
