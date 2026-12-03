@@ -435,6 +435,7 @@ function fillClassDialog() {
   $('#class-name').value = cls.name;
   $('#class-students').value = cls.students.join('\n');
   $('#class-count').textContent = cls.students.length;
+  $('#class-k2').checked = RailGroups.isK2(cls);
   renderDetails();
 }
 
@@ -495,6 +496,7 @@ for (const kind of ['apart', 'together']) {
   });
 }
 $('#class-mix').addEventListener('change', e => { activeClass().mix = e.target.checked; save(); });
+$('#class-k2').addEventListener('change', e => { activeClass().k2 = e.target.checked; save(); applyK2(); });
 let detailsTimer;
 function openClassDialog() { fillClassDialog(); dlgClass.showModal(); }
 classSelect.addEventListener('change', () => { switchClass(classSelect.value); fillClassDialog(); });
@@ -530,6 +532,17 @@ $('#btn-class').addEventListener('click', openClassDialog);
 function refreshClass() {
   $('#rail-class-name').textContent = activeClass().name || 'Untitled class';
   ['picker', 'groups', 'whiteboard', 'gbg', 'jewels', 'globe'].forEach(rebuild);
+  applyK2();
+}
+/* K–2 tools only show for classes ticked "This is a K–2 class". Their windows close for other
+   classes and come back (with their saved progress) when a K–2 class is chosen again. */
+function applyK2() {
+  const r = RailGroups.classSwitch(activeClass(), Object.keys(live), state.k2Away || []);
+  r.close.forEach(closeWidget);
+  r.open.forEach(id => WIDGETS[id] && openWidget(id));
+  state.k2Away = r.away;
+  document.body.classList.toggle('k2', RailGroups.isK2(activeClass()));
+  save();
 }
 function switchClass(id) {
   state.activeClass = id;
@@ -3620,6 +3633,13 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 $('#rail-class-name').textContent = activeClass().name || 'Untitled class';
 document.body.classList.toggle('rail-hidden', !!state.railHidden);
 showDeck();
-for (const [id, ws] of Object.entries(state.widgets)) if (ws.open && WIDGETS[id]) openWidget(id);
+{
+  const startOpen = Object.entries(state.widgets).filter(([id, ws]) => ws.open && WIDGETS[id]).map(([id]) => id);
+  const r = RailGroups.classSwitch(activeClass(), startOpen, state.k2Away || []);
+  startOpen.filter(id => !r.close.includes(id)).concat(r.open).forEach(id => WIDGETS[id] && openWidget(id));
+  r.close.forEach(id => { state.widgets[id].open = false; });
+  state.k2Away = r.away;
+  document.body.classList.toggle('k2', RailGroups.isK2(activeClass()));
+}
 
 })();
