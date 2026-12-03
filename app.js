@@ -3465,12 +3465,13 @@ function openWidget(id) {
   /* dockable tools can sit in their own strip along the bottom, with the slides lifted above */
   const dockBtn = def.dockable ? el('button', { class: 'w-dock', onclick: () => { ws.dock = !ws.dock; applyDock(); place(); save(); } }) : null;
   if (dockBtn) dockBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M3.5 14.5h17"/></svg>';
-  const head = el('div', { class: 'w-head' },
+  /* bare tools have no title bar: drag the card itself, and a small ✕ shows on hover */
+  const closeBtn = el('button', { class: def.bare ? 'w-x' : null, text: '✕', 'aria-label': `Close ${def.title}`, onclick: () => closeWidget(id) });
+  const head = def.bare ? null : el('div', { class: 'w-head' },
     icon(def.icon), el('span', { class: 'title', text: def.title }),
-    dockBtn,
-    el('button', { text: '✕', 'aria-label': `Close ${def.title}`, onclick: () => closeWidget(id) }));
+    dockBtn, closeBtn);
   const grip = el('div', { class: 'w-resize' });
-  const node = el('section', { class: 'widget', 'aria-label': def.title }, head, el('div', { class: 'w-body' }, inner), grip);
+  const node = el('section', { class: 'widget' + (def.bare ? ' bare' : ''), 'aria-label': def.title }, head, el('div', { class: 'w-body' }, inner), grip, def.bare && closeBtn);
   node.classList.add('tone-' + def.tone);
   if (def.slim) node.classList.add('slim');
 
@@ -3499,13 +3500,24 @@ function openWidget(id) {
   node.addEventListener('pointerdown', front);
 
   /* drag by the title bar, resize by the corner */
-  const track = (handle, onmove) => handle.addEventListener('pointerdown', e => {
+  /* slop: how far the pointer must move before it counts as a drag (so a tap on a bare card stays a tap) */
+  const track = (handle, onmove, slop = 0) => handle.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return;
-    e.preventDefault();
+    if (slop && (e.target.closest('select, input, label, .w-resize, .pk-menu') || e.button > 0)) return;
+    if (!slop) e.preventDefault();
+    else delete node.dataset.dragged; /* a drag whose click never came mustn't swallow this tap */
     handle.setPointerCapture(e.pointerId);
-    document.body.classList.add('dragging');
     const start = { px: e.clientX, py: e.clientY, x: ws.x, y: ws.y, w: ws.w, h: ws.h, dh: ws.dockH || 110 };
-    const move = ev => { onmove(start, ev.clientX - start.px, ev.clientY - start.py); place(); };
+    let moving = !slop;
+    if (moving) document.body.classList.add('dragging');
+    const move = ev => {
+      const dx = ev.clientX - start.px, dy = ev.clientY - start.py;
+      if (!moving) {
+        if (Math.hypot(dx, dy) < slop) return;
+        moving = true; node.dataset.dragged = '1'; document.body.classList.add('dragging');
+      }
+      onmove(start, dx, dy); place();
+    };
     const end = () => {
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('pointerup', end);
@@ -3518,10 +3530,15 @@ function openWidget(id) {
     handle.addEventListener('pointercancel', end);
   });
   /* floating: drag the title bar to move it. Docked: drag it up or down to make the strip taller or shorter */
-  track(head, (s, dx, dy) => {
+  if (head) track(head, (s, dx, dy) => {
     if (def.dockable && ws.dock) ws.dockH = s.dh - dy;
     else { ws.x = s.x + dx; ws.y = s.y + dy; }
   });
+  else {
+    track(node, (s, dx, dy) => { ws.x = s.x + dx; ws.y = s.y + dy; }, 6);
+    /* the click that ends a drag isn't a tap on the card */
+    node.addEventListener('click', e => { if (node.dataset.dragged) { delete node.dataset.dragged; e.stopPropagation(); e.preventDefault(); } }, true);
+  }
   track(grip, (s, dx, dy) => { ws.w = s.w + dx; ws.h = s.h + dy; });
 
   live[id] = { node, inner, place, cleanup: null };
