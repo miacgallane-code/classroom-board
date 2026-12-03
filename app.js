@@ -744,8 +744,6 @@ function fillGbgDialog() {
   $('#gbg-limit').value = g.limit;
   $('#gbg-limit-wrap').hidden = g.mode !== 'classic';
   $('#gbg-minutes').value = g.minutes;
-  $('#gbg-goal').value = g.goal;
-  $('#gbg-reward').value = g.reward;
 }
 function openGbgDialog() { gbgPick = null; fillGbgDialog(); dlgGbg.showModal(); }
 const gbgSet = (fn, refill) => e => { fn(gbgNow(), e.target); save(); if (refill) fillGbgDialog(); rebuild('gbg'); };
@@ -770,8 +768,6 @@ $('#gbg-minutes').addEventListener('input', gbgSet((g, t) => {
   g.minutes = num(t.value, 0, 90, g.minutes);
   if (!g.running) g.left = g.minutes * 60000;
 }));
-$('#gbg-goal').addEventListener('input', gbgSet((g, t) => { g.goal = num(t.value, 1, 999, g.goal); }));
-$('#gbg-reward').addEventListener('input', gbgSet((g, t) => { g.reward = t.value.trim(); }));
 $('#gbg-reset').addEventListener('click', () => {
   const g = gbgNow();
   if (!confirm(`Reset the term totals for ${activeClass().name || 'this class'}? Team names and members stay.`)) return;
@@ -1244,12 +1240,15 @@ const WIDGETS = {
 
   gbg: {
     title: 'Class Champions', icon: 'gbg', tone: 'pistachio', strip: true,
-    /* always a strip along the bottom, under the slides (which shrink to make room) */
+    /* always a strip along the bottom, under the slides (which shrink to make room).
+       Each team: a white card, the name in a hand-cut striped bubble in the team's colours, the
+       stars (or Classic marks) on the same line, the score in the corner, members underneath. */
     build(root, d) {
       const cls = rulesOf(activeClass());
       const g = gbgFor(d, cls);
       const stars = g.mode === 'stars';
-      let tick = null, clock = null, goBtn = null, goalText = null, goalFill = null;
+      const CL = ChampionsLogic;
+      let tick = null, clock = null, goBtn = null;
 
       const leftNow = () => g.running ? Math.max(0, g.endAt - Date.now()) : g.left;
       const fmt = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -1268,15 +1267,6 @@ const WIDGETS = {
           if (g.running && leftNow() <= 0) { beep(); finish(); return; }
           showClock();
         }, 250);
-      };
-      const showGoal = () => {
-        if (!goalText) return;
-        const banked = g.teams.reduce((s, t) => s + (stars ? t.stars : t.wins), 0);
-        const live = stars && !g.result ? g.teams.reduce((s, t) => s + t.score, 0) : 0;
-        const have = banked + live;
-        goalFill.style.width = Math.min(100, Math.round(have / g.goal * 100)) + '%';
-        goalText.textContent = `${g.reward || 'Class goal'} · ${have}/${g.goal}${stars ? ' ★' : ' wins'}`;
-        goalText.parentElement.classList.toggle('reached', have >= g.goal);
       };
 
       const finish = () => {
@@ -1309,76 +1299,91 @@ const WIDGETS = {
         save(); showClock();
       };
 
+      /* little sticker star in the team colour, and Classic's hand-drawn cross */
+      const miniStar = (fill, rot) => `<svg viewBox="0 0 100 94" aria-hidden="true"><g transform="rotate(${rot} 50 47)"><use href="#starP" fill="#fffaf0" stroke="#fffaf0" stroke-width="14" stroke-linejoin="round"/><use href="#starP" fill="${fill}"/></g></svg>`;
+      const cross = rot => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4l11 12M15.5 4.5L4 15.5" transform="rotate(${rot} 10 10)" stroke="#3e2a1e" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`;
+      const row = (t, i) => {
+        const r = stars ? CL.starRow(t.score) : CL.markRow(t.score, g.limit);
+        const k = el('span', { class: 'ch-stk' });
+        k.innerHTML = Array.from({ length: r.shown }, (_, j) => stars
+          ? miniStar(CL.colour(i).c, (j * 37) % 40 - 20) : cross((j * 23) % 30 - 15)).join('')
+          + (r.more ? `<span class="ch-more">+${r.more}</span>` : '');
+        return k;
+      };
+      const bubble = (name, i) => {
+        const b = CL.blob(i), c = CL.colour(i);
+        return el('span', { class: 'ch-bub', style: `border-radius:${b.radius};transform:rotate(${b.rot}deg);background:repeating-linear-gradient(${b.angle}deg, ${c.c} 0 .32em, ${c.soft} .32em .64em)` },
+          el('span', { style: `border-radius:${b.radius}`, text: name }));
+      };
+
       const draw = () => {
         const winners = new Set(g.result?.winners || []);
         const done = !!g.result;
 
-        /* each team is an outlined box: tap the box to add, tap − to take one off */
-        const teams = el('div', { class: 'gbg-teams' }, g.teams.map((t, i) => {
+        const teams = el('div', { class: 'ch-teams' }, g.teams.map((t, i) => {
           const name = t.name || `Team ${i + 1}`;
           const members = g.showNames !== false ? t.members.filter(n => cls.students.includes(n)) : [];
-          const num = el('span', { text: String(t.score) });
+          const num = el('span', { class: 'ch-score', text: String(t.score) });
+          let stk = row(t, i);
           const card = el('div', {
-            class: 'gbg-team tone-' + TONES[i % TONES.length] + (winners.has(t.id) ? ' win' : '') + (!stars && t.score > g.limit ? ' over' : ''),
+            class: 'ch-team' + (winners.has(t.id) ? ' win' : '') + (!stars && t.score > g.limit ? ' over' : ''),
             role: 'button', tabindex: done ? '-1' : '0', 'aria-disabled': done ? 'true' : 'false',
-          });
+          },
+            el('div', { class: 'ch-row' }, bubble(name, i), stk),
+            num,
+            members.length > 0 && el('div', { class: 'ch-mem', text: members.join(', ') }),
+            el('button', { class: 'ch-minus', text: '−', disabled: done, 'aria-label': `Take one off ${name}`,
+              onclick: e => { e.stopPropagation(); bump(-1); } }));
           const label = () => card.setAttribute('aria-label', `${name}: ${t.score}. Tap to give ${stars ? 'a star' : 'a mark'}.`);
           const bump = by => {
             if (g.result) return;
             t.score = Math.max(0, t.score + by); save();
             num.textContent = String(t.score); label();
+            const fresh = row(t, i); stk.replaceWith(fresh); stk = fresh;
             card.classList.toggle('over', !stars && t.score > g.limit);
-            card.classList.remove('bump'); void card.offsetWidth; card.classList.add('bump');
-            showGoal();
+            if (by > 0) {
+              card.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 260 });
+              fresh.querySelector('svg:last-of-type')?.animate([{ transform: 'scale(2.2) rotate(-40deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'ease-out' });
+            }
           };
           card.addEventListener('click', () => bump(1));
           card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bump(1); } });
-          /* name and score on the top line, members underneath across the whole card */
-          card.append(
-            el('span', { class: 'gbg-name', text: name }),
-            el('span', { class: 'gbg-num' }, num, el('small', { text: stars ? ' ★' : ` / ${g.limit}` })),
-            el('button', { class: 'gbg-minus', text: '−', disabled: done, 'aria-label': `Take one off ${name}`,
-              onclick: e => { e.stopPropagation(); bump(-1); } }),
-            members.length > 0 && el('span', { class: 'gbg-members', text: members.join(', ') }));
           label();
           return card;
         }));
         teams.style.setProperty('--n', g.teams.length);
 
-        clock = g.minutes ? el('span', { class: 'gbg-clock', role: 'timer' }) : null;
-        goBtn = g.minutes ? el('button', { class: 'w-btn round go', onclick: toggleClock, disabled: done }) : null;
-        const ctrl = el('div', { class: 'gbg-ctrl' },
-          g.minutes ? el('div', { class: 'gbg-ctrl-row' }, clock, goBtn) : null,
-          el('div', { class: 'gbg-ctrl-row' },
-            el('button', { class: 'w-btn', text: done ? 'New game' : 'Finish', onclick: done ? newGame : finish }),
-            el('button', { class: 'w-btn round', text: '⋯', title: 'Set up', 'aria-label': 'Set up the game', onclick: openGbgDialog })));
-
-        goalFill = el('i');
-        goalText = el('span', { class: 'gbg-goal-text' });
-        const goal = el('div', { class: 'gbg-goal' }, el('span', { class: 'gbg-bar' }, goalFill), goalText);
+        clock = g.minutes ? el('span', { class: 'ch-clock-t', role: 'timer' }) : null;
+        goBtn = g.minutes ? el('button', { class: 'ch-go', onclick: toggleClock, disabled: done }) : null;
+        const ctrl = el('div', { class: 'ch-ctrl' },
+          g.minutes ? el('div', { class: 'ch-clock' }, clock, goBtn) : null,
+          el('div', { class: 'ch-btns' },
+            el('button', { class: 'ch-b dark', text: done ? 'New game' : 'Finish', onclick: done ? newGame : finish }),
+            el('button', { class: 'ch-b', text: '⋯', title: 'Set up', 'aria-label': 'Set up the game', onclick: openGbgDialog })));
 
         let result = null;
         if (done) {
-          const names = g.teams.filter(t => winners.has(t.id)).map(t => t.name);
-          const all = names.length === g.teams.length && names.length > 1;
-          const headline = !names.length ? 'Not this time!'
-            : all ? 'Every team wins!'
-            : names.length === 1 ? `${names[0]} wins!`
-            : `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]} win!`;
-          result = el('div', { class: 'gbg-result', role: 'status' },
-            el('h3', { text: headline }),
-            el('div', { class: 'gbg-ctrl-row' },
-              el('button', { class: 'w-btn go', text: 'New game', onclick: newGame }),
-              el('button', { class: 'w-btn', text: 'Show scores', onclick: e => e.target.closest('.gbg-result').remove() })));
+          const won = g.teams.map((t, i) => [t, i]).filter(([t]) => winners.has(t.id));
+          const art = el('span', { class: 'ch-win-star' });
+          if (won.length) {
+            const i = won[0][1], c = CL.colour(i);
+            art.innerHTML = `<svg viewBox="0 0 100 94" aria-hidden="true"><defs><pattern id="chw${i}" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(${CL.blob(i).angle})"><rect width="16" height="16" fill="${c.soft}"/><rect width="8" height="16" fill="${c.c}"/></pattern></defs>`
+              + `<g transform="rotate(8 50 47)"><use href="#starP" fill="#3e2a1e" opacity=".18" stroke="#3e2a1e" stroke-width="12" stroke-linejoin="round" transform="translate(2 3)"/><use href="#starP" fill="#fffaf0" stroke="#fffaf0" stroke-width="12" stroke-linejoin="round" filter="url(#cut)"/><use href="#starP" fill="url(#chw${i})" filter="url(#paint)"/></g></svg>`;
+          }
+          result = el('div', { class: 'ch-win', role: 'status' },
+            el('div', { class: 'ch-wc' }, won.length ? art : null,
+              el('div', {},
+                el('h3', { text: CL.headline(won.map(([t, i]) => t.name || `Team ${i + 1}`), g.teams.length) }),
+                el('div', { class: 'ch-btns' },
+                  el('button', { class: 'ch-b dark', text: 'New game', onclick: newGame }),
+                  el('button', { class: 'ch-b', text: 'Show scores', onclick: e => e.target.closest('.ch-win').remove() })))));
         }
 
-        root.replaceChildren(...[
-          g.showRules && g.rules.length ? el('p', { class: 'gbg-rules-line', text: g.rules.join('   ·   ') }) : null,
-          el('div', { class: 'gbg-main' }, teams, ctrl),
-          goal,
-          result,
-        ].filter(Boolean));
-        showGoal(); showClock();
+        root.replaceChildren(el('div', { class: 'ch-card' },
+          g.showRules && g.rules.length ? el('p', { class: 'ch-rules', text: g.rules.join('   ·   ') }) : null,
+          el('div', { class: 'ch-main' }, teams, ctrl),
+          result));
+        showClock();
       };
 
       if (g.running && leftNow() <= 0 && !g.result) finish();
