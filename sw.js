@@ -6,7 +6,7 @@ const VERSION = 'v39';
 const CACHE = `classroom-board-${VERSION}`;
 importScripts('./mixup-voice.js');   // the list of Mr MixUp's recorded lines (self.MIXUP_VOICE)
 const CORE = [
-  './', './index.html', './styles.css', './app.js', './manifest.webmanifest', './classes.locked.js', './hush-data.js', './hush-xmas.js', './jewels-data.js', './sleigh-data.js', './whiteboard-steps.js',
+  './', './index.html', './styles.css', './app.js', './manifest.webmanifest', './classes.locked.js', './hush-data.js', './hush-xmas.js', './jewels-data.js', './sleigh-data.js', './whiteboard-steps.js', './rail-groups.js',
   './globe-words.js', './globe-logic.js', './globe-scene.js',
   './mixup-data.js', './mixup-logic.js', './mixup-voice.js',
   ...(self.MIXUP_VOICE || []).map(id => `./mixup-audio/${id}.mp3`),
