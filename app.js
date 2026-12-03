@@ -111,10 +111,6 @@ function colourIcon(name) {
     mixup: () => ln('M10 19v4M15 19.5v3.5M19 19v4', N, 1.6)
       + `<g fill="${CR}" stroke="#cbbf9f" stroke-width="1"><circle cx="9" cy="13.5" r="5"/><circle cx="14.5" cy="10" r="5.5"/><circle cx="19" cy="14" r="5"/><circle cx="13.5" cy="16" r="5"/></g>`
       + `<ellipse cx="23.5" cy="13" rx="3.6" ry="4.4" fill="#4f4d58"/><circle cx="24.6" cy="11.8" r="1.1" fill="${W}"/><ellipse cx="20.8" cy="10" rx="1.8" ry="1" fill="#4f4d58"/>`,
-    /* a red barn with a white roof */
-    farm: () => `<path d="M2 24q13-6 26 0z" fill="${G}"/><path d="M6 22V11l3.5-5L15 3l5.5 3 3.5 5v11z" fill="#d9483b"/>`
-      + ln('M4.5 12.500L8.7 6 15 2.5 21.3 6l4.2 6.5', N, 3.4) + ln('M4.5 12.500L8.7 6 15 2.5 21.3 6l4.2 6.5', W, 1.8)
-      + `<rect x="10.5" y="13.5" width="9" height="8.5" fill="${W}"/>` + ln('M15 13.500V22M10.5 13.500l9 8.500M19.5 13.500l-9 8.5', '#d9483b', 1),
     /* a sticky note */
     note: () => `<path d="M5 3h20v13l-6 6H5z" fill="${Y}" stroke="${N}" stroke-width="1.4" stroke-linejoin="round"/>`
       + `<path d="M25 16h-6v6z" fill="#d8bb52" stroke="${N}" stroke-width="1.4" stroke-linejoin="round"/>` + ln('M9 8.5h12M9 12.5h8', N, 1.3),
@@ -3440,39 +3436,6 @@ const WIDGETS = {
         lineToken++; timers.forEach(clearTimeout); timers.clear();
         clearInterval(tick); clearTimeout(holdT); stopTalk();
       };
-    },
-  },
-  /* Farm Sentences: see, hear, smell and feel at the farm (Explore, then Write). It is its own page (farm/index.html),
-     shown in a frame. The word lists are in the CONFIG block at the top of that file. */
-  farm: {
-    title: 'Farm Sentences', icon: 'farm', tone: 'pistachio', w: 1280, h: 780, minH: 420,
-    pos: () => {
-      const w = Math.min(1280, innerWidth - 120), h = Math.min(780, innerHeight - 32);
-      return { w, h, x: Math.max(100, Math.round((innerWidth - w) / 2)), y: Math.max(16, Math.round((innerHeight - h) / 2)) };
-    },
-    build(root, d) {
-      d.max ??= true;   // opens full screen, so the tiles are big enough to tap
-      root.classList.add('farm-root');
-      const node = root.closest('.widget');
-      const head = node.querySelector('.w-head');
-      const btn = el('button', { class: 'farm-full', onclick: () => setMax(!d.max) });
-      const setMax = on => {
-        d.max = on; node.classList.toggle('mj-max', on); save();
-        btn.textContent = on ? 'Exit full screen' : 'Full screen';
-      };
-      head.insertBefore(btn, head.lastElementChild);
-      setMax(d.max);
-      const frame = el('iframe', { class: 'farm-frame', src: 'farm/index.html', title: 'Farm Sentences', allow: 'autoplay' });
-      /* While an older version is still updating, it sends back the wrong page. Show a message instead.
-         The board reloads when the update is ready, and the farm opens again by itself. */
-      frame.addEventListener('load', () => {
-        let page = null;
-        try { page = frame.contentDocument; } catch {}   // can't be checked in a copy opened from a folder
-        if (page && page.title !== 'Farm Sentences') frame.replaceWith(el('p', { class: 'farm-wait',
-          text: 'The farm is getting ready. Please stay connected to the internet. If it doesn’t open soon, reload the page.' }));
-      });
-      root.append(frame);
-      return () => btn.remove();
     },
   },
   note: {
