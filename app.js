@@ -869,54 +869,93 @@ const PIPS = { 1: [4],2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 
 
 const WIDGETS = {
   picker: {
-    title: 'Student picker', icon: 'picker', tone: 'rose', w: 340, h: 280,
+    title: 'Student picker', icon: 'picker', tone: 'rose', bare: true, w: 300, h: 111, minH: 60,
+    /* a small taped paper card: the name and that child's painted star sit side by side, centred.
+       Tap the card to pick; ⋯ holds No repeats, Start over and the class. */
     build(root, d) {
       const cls = activeClass();
-      if (!cls.students.length) { root.append(needClass()); return; }
       d.picked ||= {};
       d.noRepeat ??= true;
       const here = present(cls);
       const done = () => (d.picked[cls.id] || []).filter(n => here.includes(n));
-      const name = el('div', { class: 'big-name', text: '?' });
-      const fill = el('div', { class: 'w-fill' }, name);
-      const meta = el('span', { class: 'w-meta' });
-      const show = text => {
-        name.textContent = text;
-        name.className = 'big-name' + (text === '?' ? ' blank' : '');
-        fill.className = 'w-fill' + (text === '?' ? '' : ' ' + toneOf(text));
-        name.style.fontSize = `min(${Math.round(125 / Math.max(text.length, 5))}cqw, 34cqh)`;
+      const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      const tape = (x, y, w, h, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><polygon points="0,1 2.5,0 5,1 ${w - 5},0 ${w - 2.5},1 ${w},0 ${w},${h} ${w - 2.5},${h - 1} ${w - 5},${h} 5,${h - 1} 2.5,${h} 0,${h - 1}" fill="url(#tape)" opacity=".9"/></g>`;
+      const star = (s, i, rot = 8) => {
+        const t = `translate(${-50 * s} ${-47 * s}) scale(${s}) rotate(${rot} 50 47)`;
+        return `<use href="#starP" transform="translate(1.6 2.4) ${t}" fill="#3e2a1e" opacity=".18" stroke="#3e2a1e" stroke-width="12" stroke-linejoin="round"/>`
+          + `<use href="#starP" transform="${t}" fill="#fffaf0" stroke="#fffaf0" stroke-width="12" stroke-linejoin="round" filter="url(#cut)"/>`
+          + `<use href="#starP" transform="${t}" fill="${i >= 0 ? `url(#pp${i})` : '#f1e6cf'}" filter="url(#paint)"/>`
+          + (i >= 0 ? '' : `<text y="6" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="${26 * s}" fill="#b9a27c">?</text>`);
       };
-      const count = () => {
-        meta.textContent = d.noRepeat
-          ? `${here.length - done().length} of ${here.length} left`
-          : `${here.length} here`;
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'pk');
+      svg.setAttribute('viewBox', '0 0 200 74');
+      svg.setAttribute('role', 'button');
+      svg.setAttribute('tabindex', '0');
+      let shown = '';
+      /* name: who to show ('' = the "?" card); line: the small count line under it */
+      const draw = (name, line, label = name) => {
+        shown = name;
+        const f = PickerLogic.nameSize(label);
+        const i = name ? PickerLogic.patternIndex(cls.students, name) : -1;
+        svg.setAttribute('aria-label', name ? `Picked ${name}. Tap to pick again` : 'Tap to pick a student');
+        svg.innerHTML = `<rect x="2" y="3" width="196" height="68" rx="7" fill="#fffaf0" filter="url(#cut)"/>`
+          + `<rect x="2" y="3" width="196" height="68" rx="7" fill="#fff" filter="url(#grain)" opacity=".12" style="mix-blend-mode:multiply"/>`
+          + tape(-6, 10, 38, 10, -32)
+          + `<g class="grp"><g class="bob"><text class="nm" y="${36 + f * .3}" font-size="${f}">${esc(label || '?')}</text>`
+          + `<text class="ct" x="1" y="57">${esc(line)}</text><g class="stw">${star(.4, i)}</g></g></g>`;
+        layout();
       };
-      let spin;
+      /* centre the name + star pair in the card, measured like the mockup */
+      const layout = () => {
+        const g = svg.querySelector('.grp');
+        if (!g || !svg.isConnected) return;
+        const w = Math.max(g.querySelector('.nm').getComputedTextLength(), g.querySelector('.ct').getComputedTextLength());
+        const gap = 12, sw = 42, x0 = 2 + (196 - (w + gap + sw)) / 2 + 3;
+        g.setAttribute('transform', `translate(${x0} 0)`);
+        g.querySelector('.stw').setAttribute('transform', `translate(${w + gap + sw / 2} 37)`);
+      };
+      const line = picked => PickerLogic.countText(here.length, done().length, d.noRepeat, picked);
+
+      let spin = null;
       const pick = () => {
-        clearInterval(spin);
-        if (!here.length) return;
-        let pool = d.noRepeat ? here.filter(n => !done().includes(n)) : here;
-        if (!pool.length) { d.picked[cls.id] = []; pool = here; }
-        const winner = rand(pool);
-        name.classList.remove('pop');
+        if (spin) return;                       // a tap mid-spin is ignored
+        if (!cls.students.length) { openClassDialog(); return; }
+        const r = PickerLogic.pickFrom(here, done(), d.noRepeat);
+        if (!r.winner) return;
         let ticks = 0;
         spin = setInterval(() => {
-          if (++ticks < 16) { show(rand(here)); return; }
-          clearInterval(spin);
-          show(winner); name.classList.add('pop');
-          if (d.noRepeat) d.picked[cls.id] = [...done(), winner];
-          count(); save();
+          if (++ticks < 16) { draw(rand(here), ''); return; }
+          clearInterval(spin); spin = null;
+          if (d.noRepeat) d.picked[cls.id] = r.done;
+          draw(r.winner, line(true));
+          svg.querySelector('.bob').classList.add('pop');
+          save();
         }, 70);
       };
-      const check = el('input', { type: 'checkbox', checked: d.noRepeat, onchange: e => { d.noRepeat = e.target.checked; count(); save(); } });
-      show('?'); count();
-      root.append(
-        fill,
-        el('div', { class: 'w-row' },
-          el('button', { class: 'w-btn go', text: 'Pick a student', onclick: pick }),
-          el('button', { class: 'w-btn', text: 'Start over', onclick: () => { d.picked[cls.id] = []; show('?'); name.classList.remove('pop'); count(); save(); } })),
-        el('div', { class: 'w-row' }, el('label', { class: 'w-check' }, check, 'No repeats'), meta, classSwitch()));
-      return () => clearInterval(spin);
+      svg.addEventListener('click', pick);
+      svg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+
+      /* ⋯ menu */
+      const menu = el('div', { class: 'pk-menu', hidden: true },
+        el('label', { class: 'w-check' },
+          el('input', { type: 'checkbox', checked: d.noRepeat, onchange: e => {
+            d.noRepeat = e.target.checked; draw(shown, line(!!shown)); save(); } }),
+          'No repeats'),
+        el('button', { class: 'w-btn', text: 'Start over', onclick: () => {
+          d.picked[cls.id] = []; draw('', line(false)); menu.hidden = true; save(); } }),
+        classSwitch());
+      const more = el('button', { class: 'pk-more', text: '⋯', 'aria-label': 'Picker options',
+        onclick: () => { menu.hidden = !menu.hidden; } });
+      const outside = e => { if (!menu.hidden && !e.target.closest('.pk-menu, .pk-more')) menu.hidden = true; };
+      document.addEventListener('click', outside, true);
+
+      root.append(svg, more, menu);
+      if (cls.students.length) draw('', line(false));
+      else draw('', 'tap to add names', 'No names yet');
+      document.fonts.ready.then(layout);
+      requestAnimationFrame(layout);
+      return () => { clearInterval(spin); document.removeEventListener('click', outside, true); };
     },
   },
 
@@ -3458,6 +3497,8 @@ function openWidget(id) {
   const def = WIDGETS[id];
   const order = Object.keys(WIDGETS).indexOf(id);
   const ws = state.widgets[id] ||= { x: 120 + order * 36, y: 40 + order * 36, w: def.w, h: def.h, data: {}, ...(def.pos?.() || {}) };
+  /* a tool that has just lost its title bar starts at its new, smaller size once */
+  if (def.bare && !ws.bare) Object.assign(ws, { w: def.w, h: def.h, bare: true });
   if (def.slim && !ws.slim) { Object.assign(ws, { w: def.w, h: def.h, ...def.pos() }); ws.slim = true; }
   ws.open = true;
 
@@ -3506,7 +3547,9 @@ function openWidget(id) {
     if (slop && (e.target.closest('select, input, label, .w-resize, .pk-menu') || e.button > 0)) return;
     if (!slop) e.preventDefault();
     else delete node.dataset.dragged; /* a drag whose click never came mustn't swallow this tap */
-    handle.setPointerCapture(e.pointerId);
+    /* capture straight away for title bars and grips; a bare card captures only once it's really a drag,
+       because capture would send a plain tap's click to the window instead of the card */
+    if (!slop) handle.setPointerCapture(e.pointerId);
     const start = { px: e.clientX, py: e.clientY, x: ws.x, y: ws.y, w: ws.w, h: ws.h, dh: ws.dockH || 110 };
     let moving = !slop;
     if (moving) document.body.classList.add('dragging');
@@ -3515,6 +3558,7 @@ function openWidget(id) {
       if (!moving) {
         if (Math.hypot(dx, dy) < slop) return;
         moving = true; node.dataset.dragged = '1'; document.body.classList.add('dragging');
+        handle.setPointerCapture(e.pointerId);
       }
       onmove(start, dx, dy); place();
     };
