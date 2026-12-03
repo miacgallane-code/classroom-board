@@ -30,7 +30,7 @@
   --r-xl: 28px;
   --r-lg: 22px;
   --r-md: 16px;
-  --rail-w: 88px;
+  --rail-w: clamp(96px, 9vw, 176px);
 
   /* default tone (overridden by .tone-*) */
   --t-bg: #f4f4f7;
@@ -65,7 +65,6 @@ button { cursor: pointer; }
 
 /* ---------- Rail (scrapbook side bar) ---------- */
 #rail {
-  --rail-w: clamp(96px, 9vw, 176px);
   width: var(--rail-w);
   flex: none;
   background: var(--cream-2);

@@ -533,8 +533,8 @@ $('#btn-class').addEventListener('click', openClassDialog);
 /* ---------- switching class (a new class every lesson) ---------- */
 function refreshClass() {
   $('#rail-class-name').textContent = activeClass().name || 'Untitled class';
+  applyK2(); // first, so K–2 games closing for a 3–6 class aren't rebuilt for it
   ['picker', 'groups', 'whiteboard', 'gbg', 'jewels', 'globe'].forEach(rebuild);
-  applyK2();
 }
 /* K–2 tools only show for classes ticked "This is a K–2 class". Their windows close for other
    classes and come back (with their saved progress) when a K–2 class is chosen again. */
