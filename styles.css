@@ -601,7 +601,7 @@ body.rail-hidden .widget.strip { left: 0 !important; }
 .field.grow { flex: 1; min-width: 200px; }
 .field select { border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: 11px 14px; background: var(--surface); font-size: 15px; }
 
-/* ---------- Hush Bush ---------- */
+/* ---------- Quiet Critters ---------- */
 .hb-stage { flex: 1; min-height: 0; position: relative; container-type: size; display: grid; place-items: center; }
 .hb-scene {
   position: relative; aspect-ratio: 16 / 9; width: min(100cqw, 100cqh * 16 / 9);

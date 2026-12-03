@@ -1,4 +1,4 @@
-/* Hush Bush: the North Pole scene (Christmas). Adds itself to window.HUSH after hush-data.js.
+/* Quiet Critters: the North Pole scene (Christmas). Adds itself to window.HUSH after hush-data.js.
    Same cute style as Santa's Sleigh: no outlines, soft gradient shading, glossy eyes with a
    star highlight and pink cheeks. The background picture is 400 x 225; each character is drawn
    in a 60 x 60 box standing on its feet at the bottom. */

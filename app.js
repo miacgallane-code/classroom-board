@@ -1470,11 +1470,11 @@ const WIDGETS = {
   },
 
   hush: {
-    title: 'Hush Bush', icon: 'hush', tone: 'stone', w: 520, h: 340, minH: 220, slim: true,
+    title: 'Quiet Critters', icon: 'hush', tone: 'stone', w: 520, h: 340, minH: 220, slim: true,
     pos: () => ({ x: Math.max(100, Math.round((innerWidth - 520) / 2)), y: Math.max(16, innerHeight - 340 - 120) }),
     build(root, d) {
       const H = window.HUSH;
-      if (!H) { root.append(el('p', { class: 'note', text: 'Hush Bush couldn’t load. Reload the page to try again.' })); return; }
+      if (!H) { root.append(el('p', { class: 'note', text: 'Quiet Critters couldn’t load. Reload the page to try again.' })); return; }
       d.goal ??= H.goals.whisper; d.preset ??= 'whisper';
       d.pace ||= 2; d.mode ||= 'hide';
       if (!H.scenes[d.scene]) d.scene = 'bush';
@@ -1654,7 +1654,7 @@ const WIDGETS = {
       const presetBtns = Object.entries({ silent: 'Silent', whisper: 'Whisper', partner: 'Partners' }).map(([k, t]) =>
         el('button', { class: 'w-btn', text: t, onclick: () => { d.preset = k; d.goal = H.goals[k]; save(); syncSet(); } }));
       const set = el('div', { class: 'hb-set', hidden: true });
-      const moreBtn = el('button', { class: 'w-btn round', text: '⋯', 'aria-label': 'Hush Bush settings', 'aria-expanded': 'false',
+      const moreBtn = el('button', { class: 'w-btn round', text: '⋯', 'aria-label': 'Quiet Critters settings', 'aria-expanded': 'false',
         onclick: () => { set.hidden = !set.hidden; moreBtn.setAttribute('aria-expanded', String(!set.hidden)); } });
       const choice = (label, opts, get, put) => el('div', { class: 'hb-set-row' }, el('span', { text: label }),
         el('span', { class: 'hb-set-opts' }, opts.map(([v, t]) =>

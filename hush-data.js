@@ -1,4 +1,4 @@
-/* Hush Bush scenes and animals. Original artwork for the Classroom Board.
+/* Quiet Critters scenes and animals. Original artwork for the Classroom Board.
    Each animal is drawn in a 60×60 box with its feet (or bottom) at the bottom edge.
    Slots say where animals can appear, as % of the scene: x = centre, y = bottom, s = scale. */
 (() => {

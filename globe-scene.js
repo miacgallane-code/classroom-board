@@ -10,7 +10,7 @@ const f = v => +v.toFixed(1);
 const stops = s => s.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('');
 const lin = (id, s, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x2="${x2}" y2="${y2}">${stops(s)}</linearGradient>`;
 const rad = (id, s, cx = .5, cy = .5, r = .5) => `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stops(s)}</radialGradient>`;
-/* the animals are the ones from Hush Bush's North Pole, each kept as its own little picture */
+/* the animals are the ones from Quiet Critters's North Pole, each kept as its own little picture */
 const friends = {};
 const friend = name => friends[name] ||= (art => art ? 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 60 60" width="240" height="240">${art}</svg>`) : '')(window.HUSH?.scenes?.northpole?.critters?.[name]?.art);
 const pic = (name, x, y, s) => `<image href="${friend(name)}" x="${x - s / 2}" y="${y - s}" width="${s}" height="${s}"/>`;
