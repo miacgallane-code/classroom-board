@@ -1243,9 +1243,8 @@ const WIDGETS = {
   },
 
   gbg: {
-    title: 'Class Champions', icon: 'gbg', tone: 'pistachio', w: 760, h: 128, minH: 96, slim: true, dockable: true,
-    /* starts as a strip along the bottom of the screen, out of the way of the slides */
-    pos: () => ({ x: Math.max(100, Math.round((innerWidth - 760) / 2)), y: Math.max(0, innerHeight - 128 - 16) }),
+    title: 'Class Champions', icon: 'gbg', tone: 'pistachio', strip: true,
+    /* always a strip along the bottom, under the slides (which shrink to make room) */
     build(root, d) {
       const cls = rulesOf(activeClass());
       const g = gbgFor(d, cls);
@@ -3503,35 +3502,30 @@ function openWidget(id) {
   ws.open = true;
 
   const inner = el('div', { class: 'w-inner' });
-  /* dockable tools can sit in their own strip along the bottom, with the slides lifted above */
-  const dockBtn = def.dockable ? el('button', { class: 'w-dock', onclick: () => { ws.dock = !ws.dock; applyDock(); place(); save(); } }) : null;
-  if (dockBtn) dockBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M3.5 14.5h17"/></svg>';
-  /* bare tools have no title bar: drag the card itself, and a small ✕ shows on hover */
-  const closeBtn = el('button', { class: def.bare ? 'w-x' : null, text: '✕', 'aria-label': `Close ${def.title}`, onclick: () => closeWidget(id) });
-  const head = def.bare ? null : el('div', { class: 'w-head' },
-    icon(def.icon), el('span', { class: 'title', text: def.title }),
-    dockBtn, closeBtn);
-  const grip = el('div', { class: 'w-resize' });
-  const node = el('section', { class: 'widget' + (def.bare ? ' bare' : ''), 'aria-label': def.title }, head, el('div', { class: 'w-body' }, inner), grip, def.bare && closeBtn);
+  /* bare tools have no title bar: drag the card itself, and a small ✕ shows on hover.
+     strip tools (Class Champions) always sit along the bottom under the slides: no title bar,
+     no ✕ (the side bar button closes them), no drag and no resize */
+  const strip = !!def.strip;
+  const closeBtn = strip ? null : el('button', { class: def.bare ? 'w-x' : null, text: '✕', 'aria-label': `Close ${def.title}`, onclick: () => closeWidget(id) });
+  const head = def.bare || strip ? null : el('div', { class: 'w-head' },
+    icon(def.icon), el('span', { class: 'title', text: def.title }), closeBtn);
+  const grip = strip ? null : el('div', { class: 'w-resize' });
+  const node = el('section', { class: 'widget' + (def.bare || strip ? ' bare' : '') + (strip ? ' strip' : ''), 'aria-label': def.title },
+    head, el('div', { class: 'w-body' }, inner), grip, def.bare && closeBtn);
   node.classList.add('tone-' + def.tone);
   if (def.slim) node.classList.add('slim');
 
-  const applyDock = () => {
-    const on = !!(def.dockable && ws.dock);
-    node.classList.toggle('docked', on);
-    document.body.classList.toggle('dock-bottom', on);
-    if (dockBtn) {
-      dockBtn.setAttribute('aria-pressed', String(on));
-      dockBtn.title = on ? 'Float it again' : 'Dock along the bottom (the slides move up to make room)';
-      dockBtn.setAttribute('aria-label', dockBtn.title);
-    }
-  };
+  /* a strip's height comes from what's in it; the slides sit just above it */
+  let stripWatch = null;
+  if (strip) {
+    document.body.classList.add('dock-bottom');
+    stripWatch = new ResizeObserver(() => {
+      if (node.isConnected) document.documentElement.style.setProperty('--dock-h', Math.ceil(node.offsetHeight) + 10 + 'px');
+    });
+    stripWatch.observe(node);
+  }
   const place = () => {
-    if (def.dockable && ws.dock) {
-      ws.dockH = clamp(ws.dockH || 110, def.minH || 72, Math.round(innerHeight * 0.45));
-      document.documentElement.style.setProperty('--dock-h', ws.dockH + 'px');
-      return;
-    }
+    if (strip) return;   // CSS places a strip
     ws.w = clamp(ws.w, 190, innerWidth); ws.h = clamp(ws.h, def.minH || 150, innerHeight);
     ws.x = clamp(ws.x, 0, Math.max(0, innerWidth - 90));
     ws.y = clamp(ws.y, 0, Math.max(0, innerHeight - 44));
@@ -3550,7 +3544,7 @@ function openWidget(id) {
     /* capture straight away for title bars and grips; a bare card captures only once it's really a drag,
        because capture would send a plain tap's click to the window instead of the card */
     if (!slop) handle.setPointerCapture(e.pointerId);
-    const start = { px: e.clientX, py: e.clientY, x: ws.x, y: ws.y, w: ws.w, h: ws.h, dh: ws.dockH || 110 };
+    const start = { px: e.clientX, py: e.clientY, x: ws.x, y: ws.y, w: ws.w, h: ws.h };
     let moving = !slop;
     if (moving) document.body.classList.add('dragging');
     const move = ev => {
@@ -3576,19 +3570,16 @@ function openWidget(id) {
     handle.addEventListener('pointercancel', end);
   });
   /* floating: drag the title bar to move it. Docked: drag it up or down to make the strip taller or shorter */
-  if (head) track(head, (s, dx, dy) => {
-    if (def.dockable && ws.dock) ws.dockH = s.dh - dy;
-    else { ws.x = s.x + dx; ws.y = s.y + dy; }
-  });
-  else {
+  if (head) track(head, (s, dx, dy) => { ws.x = s.x + dx; ws.y = s.y + dy; });
+  else if (!strip) {
     track(node, (s, dx, dy) => { ws.x = s.x + dx; ws.y = s.y + dy; }, 6);
     /* the click that ends a drag isn't a tap on the card */
     node.addEventListener('click', e => { if (node.dataset.dragged) { delete node.dataset.dragged; e.stopPropagation(); e.preventDefault(); } }, true);
   }
-  track(grip, (s, dx, dy) => { ws.w = s.w + dx; ws.h = s.h + dy; });
+  if (grip) track(grip, (s, dx, dy) => { ws.w = s.w + dx; ws.h = s.h + dy; });
 
-  live[id] = { node, inner, place, cleanup: null };
-  applyDock(); place(); front();
+  live[id] = { node, inner, place, cleanup: null, stripWatch };
+  place(); front();
   layer.append(node);
   rebuild(id);
   railButtons[id].setAttribute('aria-pressed', 'true');
@@ -3601,7 +3592,7 @@ function closeWidget(id) {
   if (!w) return;
   w.cleanup?.();
   w.node.remove();
-  if (w.node.classList.contains('docked')) document.body.classList.remove('dock-bottom');
+  if (w.stripWatch) { w.stripWatch.disconnect(); document.body.classList.remove('dock-bottom'); }
   delete live[id];
   state.widgets[id].open = false;
   railButtons[id].setAttribute('aria-pressed', 'false');

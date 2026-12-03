@@ -541,18 +541,15 @@ input.wb-in { font-weight: 600; color: var(--t-ink); }
 }
 .w-btn:disabled { opacity: .4; cursor: default; }
 
-/* docked along the bottom: the slides shrink to sit above it */
+/* strip tools sit along the bottom; the slides shrink to sit above them */
 body.dock-bottom #stage { margin-bottom: var(--dock-h, 120px); }
-.widget.docked {
+.widget.strip {
   left: var(--rail-w) !important; right: 0; top: auto !important; bottom: 0 !important;
-  width: auto !important; height: var(--dock-h, 120px) !important;
-  border-radius: 18px 18px 0 0; border-bottom: 0; box-shadow: 0 -1px 0 var(--line);
+  width: auto !important; height: auto !important; padding: 0 14px 10px; cursor: default;
 }
-body.rail-hidden .widget.docked { left: 0 !important; }
-.widget.docked .w-resize { display: none; }
-.widget.docked .w-head { cursor: ns-resize; }
-.w-head .w-dock svg { width: 16px; height: 16px; display: block; margin: auto; }
-.w-head .w-dock[aria-pressed="true"] { color: var(--t-ink); background: var(--t-bg); }
+body.rail-hidden .widget.strip { left: 0 !important; }
+/* a strip is as tall as its content, so its body can't be a size container */
+.widget.strip .w-body { container-type: normal; }
 
 /* GBG set-up window */
 .gbg-team-list { display: grid; gap: 6px; }
