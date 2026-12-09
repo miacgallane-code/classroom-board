@@ -451,15 +451,44 @@ input.wb-in { font-weight: 600; color: var(--t-ink); }
 .clock.done { animation: flash .6s steps(2) infinite; color: var(--t-ink); }
 @keyframes flash { 50% { opacity: .2; } }
 
-/* compact timer */
-.tmain { flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px; }
-.clock.tclock { flex: 1; text-align: center; font-size: min(52cqh, 27cqw); }
-.tbtns { flex: none; display: flex; flex-direction: column; gap: 4px; }
-.tbtns .w-btn.round { width: 32px; min-height: 32px; height: 32px; font-size: 12px; padding: 0; }
-.tpresets { gap: 4px; flex-wrap: nowrap; }
-.tpresets-set { display: inline-flex; gap: 4px; }
-.tpresets .w-btn { min-height: 26px; padding: 2px 9px; font-size: 12px; }
-.tpresets .w-btn.round { width: 26px; height: 26px; padding: 0; }
+/* timer: a taped paper card with a sand timer beside big numbers. Everything is sized from one
+   unit (--u, about 1% of the card's height) so dragging the corner scales it all together. */
+.tm {
+  --u: min(1cqh, .57cqw);
+  position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 7) calc(var(--u) * 7) calc(var(--u) * 6); border-radius: calc(var(--u) * 6);
+  background: var(--paper); box-shadow: 0 1px 0 rgba(62,42,30,.06), 0 3px 10px rgba(62,42,30,.14);
+}
+.tm-tape { position: absolute; top: calc(var(--u) * -4.5); left: calc(var(--u) * -7); width: calc(var(--u) * 34); height: calc(var(--u) * 10); transform: rotate(-24deg); opacity: .9; pointer-events: none; }
+.tm-row { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 5); }
+.tm-glass { flex: none; height: calc(var(--u) * 66); width: calc(var(--u) * 39.6); overflow: visible; filter: drop-shadow(0 1px 2px rgba(62,42,30,.2)); }
+.clock.tm-clock { flex: 1; min-width: 0; text-align: center; font: 600 calc(var(--u) * 31)/1 var(--round); color: var(--cocoa); letter-spacing: 0; }
+.clock.tm-clock.low { color: #c9583a; }
+.clock.tm-clock.done { color: #c9583a; }
+.tm-btns { flex: none; display: flex; flex-direction: column; gap: calc(var(--u) * 3); }
+.tm-b {
+  flex: none; border: 0; cursor: pointer; height: calc(var(--u) * 12); min-width: calc(var(--u) * 12); padding: 0 calc(var(--u) * 4);
+  border-radius: 999px; background: var(--cream-2, #f3ead7); color: var(--cocoa); font: 600 calc(var(--u) * 6.4)/1 var(--round);
+  box-shadow: inset 0 calc(var(--u) * -1) 0 rgba(62,42,30,.08);
+}
+.tm-b:hover { filter: brightness(.97); }
+.tm-b:focus-visible { outline: 2px solid var(--t-ink); outline-offset: 1px; }
+.tm-b.on { background: #f4c51f; }
+.tm-b.tm-round { width: max(24px, calc(var(--u) * 18)); height: max(24px, calc(var(--u) * 18)); padding: 0; font-size: max(10px, calc(var(--u) * 7)); }
+.tm-b.tm-go { background: #57b1a8; color: #fff; }
+.tm-b.tm-sq { padding: 0; }
+.tm-chips { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 2.5); padding-right: max(0px, calc(26px - var(--u) * 7)); }   /* clear of the resize corner */
+.tm-presets { display: flex; gap: calc(var(--u) * 2.5); }
+.tm-presets[hidden] { display: none; }
+/* tucked small in a corner: just the sand timer, the time and play/reset; the presets come back when it's bigger */
+@container (max-height: 150px) { .tm-chips { display: none; } }
+.tm-sp { flex: 1; }
+.tm-more { font-size: calc(var(--u) * 8); padding: 0 calc(var(--u) * 3); }
+.tm-menu-h { font: 700 12px var(--ui); color: var(--ink-soft); text-transform: uppercase; letter-spacing: .06em; }
+.tm-loop { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+/* ringing until tapped: a soft pulse says "tap me" */
+.tm.ringing { animation: tm-ring 1s ease-in-out infinite; }
+@keyframes tm-ring { 50% { box-shadow: 0 0 0 calc(var(--u) * 3) rgba(87,177,168,.35), 0 3px 10px rgba(62,42,30,.14); } }
 
 /* note */
 .note-area {
@@ -867,7 +896,7 @@ body.rail-hidden .widget.strip { left: 0 !important; }
 .mj-set-note { margin: 0; font-size: 14px; color: var(--ink-soft); }
 
 @media (prefers-reduced-motion: reduce) {
-  .pk .bob.pop, .die.roll, .clock.done, .ch-wc h3 { animation: none; }
+  .pk .bob.pop, .die.roll, .clock.done, .ch-wc h3, .tm.ringing { animation: none; }
   .hb-critter svg, .hb-critter .hb-wings, .hb-critter.new { animation: none; }
   .mj-cover, .mj-cover::before, .mj-pic *, .mj-spark, .mj-burst, .mj-burst g, .mj-toast, .mj-welcome, .mj-name-box { animation: none !important; transition: none !important; }
 }
