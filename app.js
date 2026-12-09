@@ -1423,54 +1423,67 @@ const WIDGETS = {
         const gone = Date.now() - anchor;
         return d.mode === 'down' ? Math.max(0, ms - gone) : ms + gone;
       };
+      const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-      /* ---- the sand timer: blue glass, orange paper sand, cocoa caps ---- */
+      /* ---- the sand timer: blue glass, orange paper sand, cocoa caps. The glass and caps are drawn
+         once; the sand is redrawn only when its shape changes, the stream every tick ---- */
       const NS = 'http://www.w3.org/2000/svg';
       const glass = document.createElementNS(NS, 'svg');
       glass.setAttribute('class', 'tm-glass');
       glass.setAttribute('viewBox', '0 0 120 200');
       glass.setAttribute('aria-hidden', 'true');
+      let caps = '';
+      for (const y of [10, 176]) caps += `<g filter="url(#cut)"><rect x="12" y="${y}" width="96" height="14" rx="6" fill="#6b4a35"/>`
+        + `<rect x="12" y="${y + 9}" width="96" height="5" rx="2.5" fill="#58392a"/></g>`
+        + `<rect x="12" y="${y}" width="96" height="14" rx="6" fill="#fff" filter="url(#speck)" opacity=".45"/>`;
+      glass.innerHTML = `<use href="#sandGlass" fill="#86b3ea"/><g clip-path="url(#sandGlassClip)"><g class="sand"></g><g class="stream"></g></g>`
+        + `<use href="#sandGlass" fill="none" stroke="#fffaf0" stroke-width="3.4"/>`
+        + `<path d="M28 33 V43 C28 60 36 71 44 78" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`
+        + `<path d="M28 166 V160 C28 140 36 128 42 122" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2.4" stroke-linecap="round"/>` + caps;
+      const sandG = glass.querySelector('.sand'), streamG = glass.querySelector('.stream');
       const halfW = y => y <= 40 || y >= 160 ? 40 : 2 + 38 * Math.pow(Math.abs(y - G.neck) / 60, .62);
       const curve = (y, w, dy) => `M${60 - w} ${y} Q60 ${y + dy} ${60 + w} ${y}`;
+      let sandKey = -1;
       const drawGlass = (f, running) => {
-        const { level, dip, mound, peak } = TL.sandShape(f);
-        let s = `<use href="#sandGlass" fill="#86b3ea"/><g clip-path="url(#sandGlassClip)">`;
-        if (level !== null) {
-          const w = halfW(level) + 4;
-          s += `<g filter="url(#cut)"><path d="M0 ${level} H${60 - w} Q60 ${level + dip * 2} ${60 + w} ${level} H120 V${G.neck + 2} H0Z" fill="#ef9a62"/>`
-            + `<path d="${curve(level, w, dip * 2)}" fill="none" stroke="#f7bf94" stroke-width="5"/></g>`
-            + `<path d="${curve(level, w, dip * 2)}" fill="none" stroke="#fffaf0" stroke-width="1.6"/>`;
+        const shape = TL.sandShape(f), { level, dip, mound, peak } = shape;
+        const key = Math.round(f * 400);
+        if (key !== sandKey) {
+          sandKey = key;
+          let s = '';
+          if (level !== null) {
+            const w = halfW(level) + 4;
+            s += `<g filter="url(#cut)"><path d="M0 ${level} H${60 - w} Q60 ${level + dip * 2} ${60 + w} ${level} H120 V${G.neck + 2} H0Z" fill="#ef9a62"/>`
+              + `<path d="${curve(level, w, dip * 2)}" fill="none" stroke="#f7bf94" stroke-width="5"/></g>`
+              + `<path d="${curve(level, w, dip * 2)}" fill="none" stroke="#fffaf0" stroke-width="1.6"/>`;
+          }
+          if (mound > .4) {
+            const top = G.floor - mound, w = halfW(top + peak) + 6;
+            s += `<g filter="url(#cut)"><path d="M0 ${G.floor + 3} V${top + peak} H${60 - w} Q60 ${top - peak} ${60 + w} ${top + peak} H120 V${G.floor + 3}Z" fill="#e8844f"/>`
+              + `<path d="${curve(top + peak + 7, w, -2 * peak)}" fill="none" stroke="#ef9a62" stroke-width="6"/></g>`
+              + `<path d="${curve(top + peak, w, -2 * peak)}" fill="none" stroke="#fffaf0" stroke-width="1.6"/>`;
+          }
+          sandG.innerHTML = s;
         }
-        const top = G.floor - mound;
-        if (mound > .4) {
-          const w = halfW(top + peak) + 6;
-          s += `<g filter="url(#cut)"><path d="M0 ${G.floor + 3} V${top + peak} H${60 - w} Q60 ${top - peak} ${60 + w} ${top + peak} H120 V${G.floor + 3}Z" fill="#e8844f"/>`
-            + `<path d="${curve(top + peak + 7, w, -2 * peak)}" fill="none" stroke="#ef9a62" stroke-width="6"/></g>`
-            + `<path d="${curve(top + peak, w, -2 * peak)}" fill="none" stroke="#fffaf0" stroke-width="1.6"/>`;
-        }
-        if (running && level !== null) {          // a thin stream with a few grains tumbling
-          const bot = (mound > .4 ? top - peak : G.floor) + 2, t = performance.now();
-          s += `<rect x="59.1" y="${G.neck - 4}" width="1.8" height="${bot - G.neck + 4}" rx=".9" fill="#e8844f"/>`;
-          for (let k = 0; k < 5; k++) {
+        let st = '';
+        if (running && level !== null) {           // a thin stream with a few grains tumbling
+          const bot = (mound > .4 ? G.floor - mound - peak : G.floor) + 2, t = performance.now();
+          st = `<rect x="59.1" y="${G.neck - 4}" width="1.8" height="${(bot - G.neck + 4).toFixed(1)}" rx=".9" fill="#e8844f"/>`;
+          if (!calm.matches) for (let k = 0; k < 5; k++) {
             const ph = (t / 650 + k / 5) % 1;
-            s += `<circle cx="${(60 + Math.sin(k * 2.3 + t / 260) * 1.6).toFixed(2)}" cy="${(G.neck + ph * (bot - G.neck)).toFixed(2)}" r="1.2" fill="#f7bf94"/>`;
+            st += `<circle cx="${(60 + Math.sin(k * 2.3 + t / 260) * 1.6).toFixed(2)}" cy="${(G.neck + ph * (bot - G.neck)).toFixed(2)}" r="1.2" fill="#f7bf94"/>`;
           }
         }
-        s += `</g><use href="#sandGlass" fill="none" stroke="#fffaf0" stroke-width="3.4"/>`
-          + `<path d="M28 33 V43 C28 60 36 71 44 78" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`
-          + `<path d="M28 166 V160 C28 140 36 128 42 122" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2.4" stroke-linecap="round"/>`;
-        for (const y of [10, 176]) s += `<g filter="url(#cut)"><rect x="12" y="${y}" width="96" height="14" rx="6" fill="#6b4a35"/>`
-          + `<rect x="12" y="${y + 9}" width="96" height="5" rx="2.5" fill="#58392a"/></g>`
-          + `<rect x="12" y="${y}" width="96" height="14" rx="6" fill="#fff" filter="url(#speck)" opacity=".45"/>`;
-        glass.innerHTML = s;
+        streamG.innerHTML = st;
       };
 
-      /* ---- the alarm: loud, about six seconds, synthesised so it works offline ---- */
+      /* ---- the alarm: loud, about six seconds, synthesised so it works offline. A countdown's alarm is
+         booked on the audio clock when it starts, so it rings on time even while slides fill the
+         screen and the browser slows the page's own timers down. ---- */
       let ac = null, ringing = null;
       const audio = () => {
         try {
           ac ||= new (window.AudioContext || window.webkitAudioContext)();
-          if (ac.state === 'suspended') ac.resume();
+          if (ac.state !== 'running') ac.resume().catch(() => {});
           return ac;
         } catch { return null; }
       };
@@ -1485,31 +1498,40 @@ const WIDGETS = {
           o.start(t0); o.stop(t0 + n.dur + .05);
         }
       };
+      const sounding = () => ringing && ac.currentTime >= ringing.from - .05;
       const stopRing = () => {
         if (!ringing) return;
+        const { out, squash } = ringing;
         clearTimeout(ringing.next); clearTimeout(ringing.end);
-        ringing.out.gain.setTargetAtTime(0, ac.currentTime, .05);
-        const out = ringing.out; setTimeout(() => out.disconnect(), 400);
+        out.gain.cancelScheduledValues(ac.currentTime);
+        out.gain.setTargetAtTime(0, ac.currentTime, .05);
+        setTimeout(() => { out.disconnect(); squash.disconnect(); }, 400);
         ringing = null; card.classList.remove('ringing');
       };
-      const ring = loop => {
+      /* wait: seconds until it starts; loop: keep ringing until a tap (stops itself after two minutes) */
+      const ring = (loop, wait = 0) => {
         stopRing();
         if (!audio()) return;
         const out = ac.createGain(), squash = ac.createDynamicsCompressor();
         out.gain.value = .95;
         out.connect(squash); squash.connect(ac.destination);
         const len = TL.length(d.sound) + .6;
-        let at = ac.currentTime + .05;
-        ringing = { out };
+        let at = ac.currentTime + .05 + wait;
+        ringing = { out, squash, from: at, loop };
         const again = () => {
+          if (!ringing) return;
+          at = Math.max(at, ac.currentTime + .05);   // a late wake-up never stacks copies
           playOnce(out, at); at += len;
           if (loop) ringing.next = setTimeout(again, Math.max(0, (at - ac.currentTime - 1) * 1000));
         };
-        again();
-        /* "Ring until I tap" stops on its own after two minutes */
-        ringing.end = setTimeout(stopRing, loop ? 120000 : len * 1000);
-        if (loop) card.classList.add('ringing');
+        if (loop && wait > 1) {                     // book the first ring now; repeats start once it's sounding
+          playOnce(out, at); at += len;
+          ringing.next = setTimeout(again, Math.max(0, (at - ac.currentTime - 1) * 1000));
+        } else again();
+        ringing.end = setTimeout(stopRing, (wait + (loop ? 120 : len)) * 1000);
       };
+      /* (re)book the alarm for a running countdown */
+      const arm = () => { if (tick && d.mode === 'down') ring(d.ringOn, now() / 1000); };
 
       /* ---- the clock ---- */
       const clock = el('div', { class: 'clock tm-clock', role: 'timer' });
@@ -1523,7 +1545,8 @@ const WIDGETS = {
         go.setAttribute('aria-label', tick ? 'Pause' : 'Start');
         drawGlass(TL.sandFraction(d.mode, d.mode === 'down' ? d.total * 1000 - t : t, d.total * 1000), !!tick);
       };
-      const stop = () => { ms = now(); clearInterval(tick); tick = null; draw(); };
+      const halt = () => { ms = now(); clearInterval(tick); tick = null; };
+      const pause = () => { stopRing(); halt(); draw(); };
       const start = () => {
         audio();                                   // unlock sound while we have the tap
         stopRing();
@@ -1531,9 +1554,14 @@ const WIDGETS = {
         if (d.mode === 'down' && ms <= 0) ms = d.total * 1000;
         anchor = Date.now();
         tick = setInterval(() => {
-          if (d.mode === 'down' && now() <= 0) { stop(); clock.classList.add('done'); ring(d.ringOn); }
-          else draw();
+          if (d.mode === 'down' && now() <= 0) {
+            halt(); clock.classList.add('done');
+            if (!ringing) ring(d.ringOn);            // the booked alarm normally already rang
+            if (ringing?.loop) card.classList.add('ringing');
+          }
+          draw();
         }, 60);
+        arm();
         draw();
       };
       const reset = () => {
@@ -1544,13 +1572,21 @@ const WIDGETS = {
         draw();
       };
       const setTotal = s => { d.total = clamp(s, 10, 5999); save(); sync(); reset(); };
-      go.addEventListener('click', () => tick ? stop() : start());
+      /* − / + during a countdown change the time left and keep it running */
+      const nudge = dm => {
+        if (!(tick && d.mode === 'down')) { setTotal(d.total + dm * 60); return; }
+        const left = now();
+        d.total = clamp(d.total + dm * 60, 10, 5999); save(); sync();
+        ms = clamp(left + dm * 60000, 1000, d.total * 1000); anchor = Date.now();
+        arm(); draw();
+      };
+      go.addEventListener('click', () => tick ? pause() : start());
 
       const presets = el('span', { class: 'tm-presets' },
         [[60, '1'], [120, '2'], [300, '5'], [600, '10']].map(([s, t]) =>
           el('button', { class: 'tm-b', text: t, 'data-s': s, 'aria-label': `${t} minute${s > 60 ? 's' : ''}`, onclick: () => setTotal(s) })),
-        el('button', { class: 'tm-b tm-sq', text: '−', 'aria-label': 'One minute less', onclick: () => setTotal(d.total - 60) }),
-        el('button', { class: 'tm-b tm-sq', text: '+', 'aria-label': 'One minute more', onclick: () => setTotal(d.total + 60) }));
+        el('button', { class: 'tm-b tm-sq', text: '−', 'aria-label': 'One minute less', onclick: () => nudge(-1) }),
+        el('button', { class: 'tm-b tm-sq', text: '+', 'aria-label': 'One minute more', onclick: () => nudge(1) }));
       const modeBtn = el('button', { class: 'tm-b', onclick: () => {
         d.mode = d.mode === 'down' ? 'up' : 'down'; save(); sync(); reset();
       } });
@@ -1567,12 +1603,20 @@ const WIDGETS = {
         TL.SOUNDS.map(snd => el('label', { class: 'w-check' },
           el('input', { type: 'radio', name: group, checked: d.sound === snd.id, onchange: () => {
             d.sound = snd.id; save(); audio(); ring(false);      // a short preview
+            setTimeout(arm, (TL.length(d.sound) + .7) * 1000);    // then book the countdown's alarm again in the new sound
           } }), snd.name)),
         el('label', { class: 'w-check tm-loop' },
-          el('input', { type: 'checkbox', checked: d.ringOn, onchange: e => { d.ringOn = e.target.checked; save(); } }),
+          el('input', { type: 'checkbox', checked: d.ringOn, onchange: e => {
+            d.ringOn = e.target.checked; save();
+            if (sounding()) stopRing(); else arm();
+          } }),
           'Ring until I tap'));
       const more = el('button', { class: 'tm-b tm-more', text: '⋯', 'aria-label': 'Timer sound options',
-        onclick: () => { menu.hidden = !menu.hidden; } });
+        onclick: () => {
+          menu.hidden = !menu.hidden;
+          /* open upward when there's no room below */
+          if (!menu.hidden) menu.classList.toggle('up', root.getBoundingClientRect().bottom + menu.offsetHeight + 8 > innerHeight);
+        } });
       const outside = e => { if (!menu.hidden && !e.target.closest('.tm-menu, .tm-more')) menu.hidden = true; };
       document.addEventListener('click', outside, true);
 
@@ -1587,13 +1631,13 @@ const WIDGETS = {
         el('div', { class: 'tm-row' }, glass, clock,
           el('div', { class: 'tm-btns' }, go, el('button', { class: 'tm-b tm-round', text: '↺', 'aria-label': 'Reset', onclick: reset }))),
         el('div', { class: 'tm-chips' }, presets, el('span', { class: 'tm-sp' }), modeBtn, more));
-      /* while it rings, any tap on the card stops it */
-      card.addEventListener('pointerdown', () => { if (ringing) stopRing(); }, true);
+      /* while it rings, any tap on the card (or its menu) stops it */
+      root.addEventListener('pointerdown', () => { if (sounding()) stopRing(); }, true);
 
       sync(); draw();
       root.append(card, menu);
       return () => {
-        clearInterval(tick); stopRing();
+        clearInterval(tick); tick = null; stopRing();
         document.removeEventListener('click', outside, true);
         try { ac?.close(); } catch {}
       };

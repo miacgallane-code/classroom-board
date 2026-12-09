@@ -462,7 +462,7 @@ input.wb-in { font-weight: 600; color: var(--t-ink); }
 .tm-tape { position: absolute; top: calc(var(--u) * -4.5); left: calc(var(--u) * -7); width: calc(var(--u) * 34); height: calc(var(--u) * 10); transform: rotate(-24deg); opacity: .9; pointer-events: none; }
 .tm-row { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 5); }
 .tm-glass { flex: none; height: calc(var(--u) * 66); width: calc(var(--u) * 39.6); overflow: visible; filter: drop-shadow(0 1px 2px rgba(62,42,30,.2)); }
-.clock.tm-clock { flex: 1; min-width: 0; text-align: center; font: 600 calc(var(--u) * 31)/1 var(--round); color: var(--cocoa); letter-spacing: 0; }
+.clock.tm-clock { flex: 1; min-width: 0; text-align: center; font: 600 calc(var(--u) * 31)/1 var(--round); font-variant-numeric: tabular-nums; color: var(--cocoa); letter-spacing: 0; }
 .clock.tm-clock.low { color: #c9583a; }
 .clock.tm-clock.done { color: #c9583a; }
 .tm-btns { flex: none; display: flex; flex-direction: column; gap: calc(var(--u) * 3); }
@@ -480,10 +480,11 @@ input.wb-in { font-weight: 600; color: var(--t-ink); }
 .tm-chips { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 2.5); padding-right: max(0px, calc(26px - var(--u) * 7)); }   /* clear of the resize corner */
 .tm-presets { display: flex; gap: calc(var(--u) * 2.5); }
 .tm-presets[hidden] { display: none; }
-/* tucked small in a corner: just the sand timer, the time and play/reset; the presets come back when it's bigger */
-@container (max-height: 150px) { .tm-chips { display: none; } }
+/* tucked small in a corner: the minute buttons hide and come back when it's bigger */
+@container (max-height: 150px) { .tm-presets { display: none; } }
 .tm-sp { flex: 1; }
 .tm-more { font-size: calc(var(--u) * 8); padding: 0 calc(var(--u) * 3); }
+.tm-menu.up { top: auto; bottom: calc(100% - 4px); }
 .tm-menu-h { font: 700 12px var(--ui); color: var(--ink-soft); text-transform: uppercase; letter-spacing: .06em; }
 .tm-loop { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
 /* ringing until tapped: a soft pulse says "tap me" */
