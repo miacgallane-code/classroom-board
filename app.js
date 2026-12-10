@@ -90,7 +90,7 @@ function paperIcon(name) {
     tang: '#f49625', peach: '#f6b48f', rust: '#c8673f', cream: '#fffaf0', cocoa: '#3e2a1e' };
   const STAR = 'M50 6 C53 6 54 9 56 14 L64 33 L85 35 C91 36 93 39 89 44 L73 59 L78 81 C79 87 76 89 71 86 L51 74 L30 86 C25 89 22 87 23 81 L28 59 L12 44 C8 40 10 36 16 35 L37 33 L45 14 C47 9 48 6 50 6Z';
   const stack = (txt, a, b, c, fs) => ({ s: `<rect x="12" y="9" width="34" height="22" rx="2" transform="rotate(-9 29 20)"/><rect x="16" y="7" width="32" height="22" rx="2" transform="rotate(7 32 18)"/><rect x="7" y="22" width="46" height="29" rx="4"/>`,
-    l: `<rect x="12" y="9" width="34" height="22" rx="2" transform="rotate(-9 29 20)" fill="${a}"/><rect x="16" y="7" width="32" height="22" rx="2" transform="rotate(7 32 18)" fill="${b}"/><rect x="7" y="22" width="46" height="29" rx="4" fill="${c}"/><text x="30" y="${36 + fs * .35}" text-anchor="middle" font-family="Fredoka, Figtree, sans-serif" font-weight="700" font-size="${fs}" fill="${C.cocoa}">${txt}</text>` });
+    l: `<rect x="12" y="9" width="34" height="22" rx="2" transform="rotate(-9 29 20)" fill="${a}"/><rect x="16" y="7" width="32" height="22" rx="2" transform="rotate(7 32 18)" fill="${b}"/><rect x="7" y="22" width="46" height="29" rx="4" fill="${c}"/><text x="30" y="${36 + fs * .35}" text-anchor="middle" font-family="Quicksand, Figtree, sans-serif" font-weight="700" font-size="${fs}" fill="${C.cocoa}">${txt}</text>` });
   const P = {
     picker: { c: C.sun, s: `<path d="${STAR}" transform="translate(6 7) scale(.48)"/>`, l: `<circle cx="30" cy="32" r="7" fill="${C.tomato}"/>` },
     groups: { c: C.pool, s: `<circle cx="16" cy="22" r="7"/><circle cx="44" cy="22" r="7"/><circle cx="30" cy="18" r="8"/><path d="M4 47c0-9 5-14 12-14s12 5 12 14zM32 47c0-9 5-14 12-14s12 5 12 14zM16 49c0-11 6-17 14-17s14 6 14 17z"/>`,
@@ -881,7 +881,7 @@ const WIDGETS = {
         return `<use href="#starP" transform="translate(1.6 2.4) ${t}" fill="#3e2a1e" opacity=".18" stroke="#3e2a1e" stroke-width="12" stroke-linejoin="round"/>`
           + `<use href="#starP" transform="${t}" fill="#fffaf0" stroke="#fffaf0" stroke-width="12" stroke-linejoin="round" filter="url(#cut)"/>`
           + `<use href="#starP" transform="${t}" fill="${i >= 0 ? `url(#pp${i})` : '#f1e6cf'}" filter="url(#paint)"/>`
-          + (i >= 0 ? '' : `<text y="6" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="${26 * s}" fill="#b9a27c">?</text>`);
+          + (i >= 0 ? '' : `<text y="6" text-anchor="middle" font-family="Quicksand" font-weight="700" font-size="${26 * s}" fill="#b9a27c">?</text>`);
       };
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('class', 'pk');
@@ -956,76 +956,91 @@ const WIDGETS = {
   },
 
   groups: {
-    title: 'Group maker', icon: 'groups', tone: 'mauve', w: 460, h: 380,
+    title: 'Group maker', icon: 'groups', tone: 'mauve', bare: true, w: 580, h: 480, minH: 260,
+    /* a taped paper card. It opens on the set-up ("Make 6 groups", who's away); Make groups swaps
+       that for just the groups, in the teacher's palette cards. Mix again re-deals with the same
+       settings; Change goes back to the set-up. */
     build(root, d) {
+      const GL = window.GroupsLogic;
       const cls = rulesOf(activeClass());
-      if (!cls.students.length) { root.append(needClass()); return; }
-      d.count ||= 4;
-      d.by ||= 'groups';          // 'groups' = how many groups, 'size' = how many in each
+      const tape = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      tape.setAttribute('class', 'gm-tape');
+      tape.setAttribute('viewBox', '0 0 70 20');
+      tape.setAttribute('aria-hidden', 'true');
+      tape.innerHTML = '<rect width="70" height="20" fill="url(#tape)" filter="url(#paint)"/>';
+      const card = el('div', { class: 'gm' });
+      root.append(card);
+      if (!cls.students.length) { card.append(tape, needClass()); return; }
+      d.count = clamp(d.count || 4, 2, 12);
+      if (d.by !== 'size') d.by = 'groups';      // 'groups' = how many groups, 'size' = how many in each
       if (d.resultClass !== cls.id) d.result = null;
 
-      const grid = el('div', { class: 'groups' });
-      const warn = el('p', { class: 'w-warn', hidden: true });
-      const status = el('span', { class: 'w-meta' });
-      const awayBtn = el('button', { class: 'w-btn' });
-      let picking = false;
-
-      const showStatus = () => {
-        const away = awayToday(cls).length;
-        status.textContent = `${present(cls).length} here` + (away ? ` · ${away} away` : '');
-      };
-      const draw = () => {
-        awayBtn.textContent = picking ? 'Done' : 'Who’s away?';
-        awayBtn.classList.toggle('on', picking);
-        warn.hidden = picking || !d.result || !d.clash;
-        warn.textContent = 'Couldn’t keep every pair apart this time. Try more groups.';
-        if (picking) {
-          const away = new Set(awayToday(cls));
-          grid.className = 'chips';
-          grid.replaceChildren(
-            el('p', { class: 'w-meta chips-help', text: 'Tap anyone who’s away today' }),
-            ...cls.students.map(n => el('button', {
-              class: 'chip' + (away.has(n) ? ' away' : ''), text: n, 'aria-pressed': String(away.has(n)),
-              onclick: e => {
-                away.has(n) ? away.delete(n) : away.add(n);
-                e.target.classList.toggle('away', away.has(n));
-                e.target.setAttribute('aria-pressed', String(away.has(n)));
-                setAway(cls, [...away]); showStatus();
-              },
-            })));
-          return;
-        }
-        grid.className = 'groups';
-        grid.replaceChildren(...(d.result || []).map((g, i) =>
-          el('div', { class: 'group tone-' + TONES[i % TONES.length] }, el('h4', { text: `Group ${i + 1}` }),
-            el('ul', {}, g.map(n => el('li', { text: n }))))));
-      };
       const make = () => {
-        picking = false;
         const names = present(cls);
         if (!names.length) return;
-        const n = d.by === 'groups' ? d.count : Math.max(1, Math.floor(names.length / d.count));   // leftovers join groups, never a group short
-        const { groups, clashes } = makeGroups(names, n,
+        const { groups, clashes } = makeGroups(names, GL.groupCount(names.length, d.by, d.count),
           { gender: cls.gender, apart: cls.apart, together: cls.together, balance: cls.mix !== false });
-        d.result = groups; d.resultClass = cls.id; d.clash = clashes; save(); draw();
+        d.result = groups; d.resultClass = cls.id; d.clash = clashes; d.view = 'groups'; save(); draw();
       };
-      awayBtn.addEventListener('click', () => {
-        picking = !picking; draw();
-        if (!picking) rebuild('picker');
-      });
 
-      const by = el('select', { class: 'w-select', 'aria-label': 'Group by', onchange: e => { d.by = e.target.value; save(); } },
-        el('option', { value: 'groups', text: 'groups', selected: d.by === 'groups' }),
-        el('option', { value: 'size', text: 'in each group', selected: d.by === 'size' }));
+      const setup = () => {
+        const away = new Set(awayToday(cls));
+        const sum = el('p', { class: 'gm-sum', 'aria-live': 'polite' });
+        const go = el('button', { class: 'gm-go', text: 'Make groups →', onclick: make });
+        const refresh = () => {
+          const here = cls.students.length - away.size;
+          sum.textContent = GL.summary(here, away.size, d.by, d.count);
+          go.disabled = !here;
+        };
+        const num = el('b', { text: d.count });
+        const bump = k => { d.count = clamp(d.count + k, 2, 12); num.textContent = d.count; save(); refresh(); };
+        const byWord = () => d.by === 'groups' ? 'groups' : 'people in each group';
+        const by = el('button', {
+          class: 'gm-by', 'aria-label': 'Switch between groups and people in each group',
+          onclick: () => { d.by = d.by === 'groups' ? 'size' : 'groups'; by.firstChild.textContent = byWord(); save(); refresh(); },
+        }, byWord(), el('small', { text: '▾', 'aria-hidden': 'true' }));
+        const chips = cls.students.map(n => el('button', {
+          class: 'gm-chip' + (away.has(n) ? ' away' : ''), text: n, 'aria-pressed': String(away.has(n)),
+          onclick: e => {
+            away.has(n) ? away.delete(n) : away.add(n);
+            e.currentTarget.classList.toggle('away', away.has(n));
+            e.currentTarget.setAttribute('aria-pressed', String(away.has(n)));
+            setAway(cls, [...away]); refresh(); rebuild('picker');
+          },
+        }));
+        refresh();
+        return [
+          el('div', { class: 'gm-say' }, 'Make',
+            el('span', { class: 'gm-num' },
+              el('button', { text: '−', 'aria-label': 'Fewer', onclick: () => bump(-1) }), num,
+              el('button', { text: '+', 'aria-label': 'More', onclick: () => bump(1) })),
+            by),
+          sum,
+          el('div', { class: 'gm-away-h' }, el('span', { class: 'gm-caps', text: 'Who’s away?' }), el('span', { text: 'Tap anyone who’s away today' })),
+          el('div', { class: 'gm-chips' }, chips),
+          el('div', { class: 'gm-foot' }, el('span', { class: 'gm-cls' }, classSwitch()), go),
+        ];
+      };
 
-      showStatus(); draw();
-      root.append(
-        el('div', { class: 'w-row' },
-          stepper(d.count, 2, 12, v => { d.count = v; save(); }, 'groups'), by,
-          el('button', { class: 'w-btn go', text: 'Make groups', onclick: make })),
-        el('div', { class: 'w-row' }, awayBtn, status, classSwitch()),
-        warn,
-        grid);
+      const result = () => {
+        const groups = d.result || [];
+        const here = groups.reduce((t, g) => t + g.length, 0);
+        return [
+          el('div', { class: 'gm-top' },
+            el('span', { class: 'gm-meta', text: `${here} here · ${groups.length} group${groups.length === 1 ? '' : 's'}` }),
+            el('button', { class: 'gm-mini again', text: '↻ Mix again', onclick: make }),
+            el('button', { class: 'gm-mini back', text: '← Change', onclick: () => { d.view = 'setup'; save(); draw(); } })),
+          d.clash ? el('p', { class: 'gm-warn', text: 'Couldn’t keep every pair apart this time. Try more groups.' }) : null,
+          el('div', { class: 'gm-grid' }, groups.map((g, i) => {
+            const c = GL.colour(i);
+            return el('div', { class: 'gm-card', style: `--bg:${c.bg};--fg:${c.fg}` },
+              el('h4', { text: `Group ${i + 1}` }), el('ul', {}, g.map(n => el('li', { text: n }))));
+          })),
+        ];
+      };
+
+      const draw = () => card.replaceChildren(tape, ...(d.result && d.view !== 'setup' ? result() : setup()).filter(Boolean));
+      draw();
     },
   },
 

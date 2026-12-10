@@ -2,11 +2,11 @@
    After the first visit everything the board needs is kept on this device, so it opens
    with no internet, and even if a network filter later blocks the site.
    Bump VERSION whenever the app files change so devices pick up the update. */
-const VERSION = 'v44';
+const VERSION = 'v45';
 const CACHE = `classroom-board-${VERSION}`;
 importScripts('./mixup-voice.js');   // the list of Mr MixUp's recorded lines (self.MIXUP_VOICE)
 const CORE = [
-  './', './index.html', './styles.css', './app.js', './manifest.webmanifest', './classes.locked.js', './hush-data.js', './hush-xmas.js', './jewels-data.js', './sleigh-data.js', './whiteboard-steps.js', './rail-groups.js', './patterns.js', './picker-logic.js', './champions-logic.js', './timer-logic.js',
+  './', './index.html', './styles.css', './app.js', './manifest.webmanifest', './classes.locked.js', './hush-data.js', './hush-xmas.js', './jewels-data.js', './sleigh-data.js', './whiteboard-steps.js', './rail-groups.js', './patterns.js', './picker-logic.js', './champions-logic.js', './timer-logic.js', './groups-logic.js',
   './globe-words.js', './globe-logic.js', './globe-scene.js',
   './mixup-data.js', './mixup-logic.js', './mixup-voice.js',
   ...(self.MIXUP_VOICE || []).map(id => `./mixup-audio/${id}.mp3`),
@@ -15,7 +15,7 @@ const CORE = [
   './fonts/EduNSWACTFoundation-VariableFont_wght.ttf',
 ];
 const OUTSIDE = [
-  'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fredoka:wght@600;700&display=swap',
+  'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
 ];
