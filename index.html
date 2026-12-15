@@ -26,7 +26,7 @@
 </defs><defs id="pats"></defs></svg>
 
 <nav id="rail" aria-label="Board tools">
-  <button class="rail-btn rail-class" id="btn-switch" aria-label="Switch class"><span class="rail-kicker">Class</span><span id="rail-class-name">My class</span></button>
+  <button class="rail-btn rail-class" id="btn-switch" aria-label="Switch class"><span class="rail-critter" id="rail-critter" aria-hidden="true"></span><span class="rail-kicker">Class</span><span id="rail-class-name">My class</span></button>
   <button class="rail-btn rail-slides" id="btn-slides"><span data-icon="slides"></span><span>Slides</span></button>
   <div id="rail-everyday" class="rail-grid"></div>
   <div id="rail-k2" class="rail-grid"></div>
@@ -35,7 +35,9 @@
   <button class="rail-btn" id="btn-class"><span data-icon="list"></span><span>Edit classes</span></button>
   <button class="rail-btn" id="btn-full"><span data-icon="full"></span><span>Full screen</span></button>
   <button class="rail-btn" id="btn-hide"><span data-icon="hide"></span><span>Hide</span></button>
+  <div class="rail-stars" id="rail-stars" aria-hidden="true"></div>
 </nav>
+<div id="rail-edge" aria-hidden="true"></div>
 <button id="rail-show" title="Show tools" aria-label="Show tools">»</button>
 
 <main id="stage"></main>
@@ -223,6 +225,7 @@
 <script src="classes.locked.js"></script>
 <script src="hush-data.js"></script>
 <script src="hush-xmas.js"></script>
+<script src="doodles.js"></script>
 <script src="jewels-data.js"></script>
 <script src="sleigh-data.js"></script>
 <script src="whiteboard-steps.js"></script>

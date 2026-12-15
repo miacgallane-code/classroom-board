@@ -533,8 +533,17 @@ dlgClass.addEventListener('close', refreshClass);
 $('#btn-class').addEventListener('click', openClassDialog);
 
 /* ---------- switching class (a new class every lesson) ---------- */
+/* each class gets its own cut-paper critter on the class card, so you can tell at a glance
+   which class is loaded (by the class's place in the list, so neighbours never match) */
+function showClassCritter() {
+  const D = window.Doodles, box = $('#rail-critter');
+  if (!D || !box) return;
+  const i = Math.max(0, state.classes.findIndex(c => c.id === state.activeClass));
+  box.innerHTML = D.critter(D.CRITTERS[i % D.CRITTERS.length], i + 3);
+}
 function refreshClass() {
   $('#rail-class-name').textContent = activeClass().name || 'Untitled class';
+  showClassCritter();
   applyK2(); // first, so K–2 games closing for a 3–6 class aren't rebuilt for it
   ['picker', 'groups', 'whiteboard', 'gbg', 'jewels', 'globe'].forEach(rebuild);
 }
@@ -1036,7 +1045,9 @@ const WIDGETS = {
           d.clash ? el('p', { class: 'gm-warn', text: 'Couldn’t keep every pair apart this time. Try more groups.' }) : null,
           el('div', { class: 'gm-grid' }, groups.map((g, i) => {
             const c = GL.colour(i);
-            return el('div', { class: 'gm-card', style: `--bg:${c.bg};--fg:${c.fg}` },
+            /* a soft pattern in the card's ink colour, faint enough that names stay easy to read */
+            const pat = window.Doodles ? `;background-image:${window.Doodles.pattern(i, c.fg, .13)}` : '';
+            return el('div', { class: 'gm-card', style: `--bg:${c.bg};--fg:${c.fg}${pat}` },
               el('h4', { text: `Group ${i + 1}` }), el('ul', {}, g.map(n => el('li', { text: n }))));
           })),
         ];
@@ -1323,8 +1334,18 @@ const WIDGETS = {
         save(); showClock();
       };
 
-      /* little sticker star in the team colour, and Classic's hand-drawn cross */
-      const miniStar = (fill, rot) => `<svg viewBox="0 0 100 94" aria-hidden="true"><g transform="rotate(${rot} 50 47)"><use href="#starP" fill="#fffaf0" stroke="#fffaf0" stroke-width="14" stroke-linejoin="round"/><use href="#starP" fill="${fill}"/></g></svg>`;
+      /* each team: a patterned palette block with its own cut-paper critter (from doodles.js) */
+      const DD = window.Doodles;
+      const TEAM_LOOK = [[6, 'dots', 'ladybug'], [0, 'stripes', 'bee'], [2, 'scallop', 'snail'], [3, 'arches', 'caterpillar'], [5, 'cross', 'butterfly'], [7, 'stars', 'beetle']];
+      const look = i => {
+        const [sw, kind, critter] = TEAM_LOOK[i % TEAM_LOOK.length], [bg, pc, fg] = DD ? DD.SWATCHES[sw] : ['#fff', '#eadcc2', '#3e2a1e'];
+        return { bg, pc, fg, kind, critter };
+      };
+      /* a doodled star in the team colour, and Classic's hand-drawn cross */
+      const STAR_D = DD?.DOODLE_STAR;
+      const miniStar = (fill, rot) => STAR_D
+        ? `<svg viewBox="-3 -3 46 46" aria-hidden="true"><path d="${STAR_D}" transform="rotate(${rot} 20 20)" fill="${fill}" stroke="#3e2a1e" stroke-width="2.6" stroke-linejoin="round"/></svg>`
+        : `<svg viewBox="0 0 100 94" aria-hidden="true"><g transform="rotate(${rot} 50 47)"><use href="#starP" fill="#fffaf0" stroke="#fffaf0" stroke-width="14" stroke-linejoin="round"/><use href="#starP" fill="${fill}"/></g></svg>`;
       const cross = rot => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4l11 12M15.5 4.5L4 15.5" transform="rotate(${rot} 10 10)" stroke="#3e2a1e" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`;
       const row = (t, i) => {
         const r = stars ? CL.starRow(t.score) : CL.markRow(t.score, g.limit);
@@ -1334,10 +1355,11 @@ const WIDGETS = {
           + (r.more ? `<span class="ch-more">+${r.more}</span>` : '');
         return k;
       };
-      const bubble = (name, i) => {
-        const b = CL.blob(i), c = CL.colour(i);
-        return el('span', { class: 'ch-bub', style: `border-radius:${b.radius};transform:rotate(${b.rot}deg);background:repeating-linear-gradient(${b.angle}deg, ${c.c} 0 .32em, ${c.soft} .32em .64em)` },
-          el('span', { style: `border-radius:${b.radius}`, text: name }));
+      const bubble = (name, i) => el('span', { class: 'ch-bub', style: `transform:rotate(${CL.blob(i).rot / 2}deg)`, text: name });
+      const critterOf = i => {
+        const c = el('span', { class: 'ch-critter', 'aria-hidden': 'true' });
+        if (DD) c.innerHTML = DD.critter(look(i).critter, i + 2);
+        return c;
       };
 
       const draw = () => {
@@ -1349,7 +1371,7 @@ const WIDGETS = {
           clock = goBtn = null;
           root.replaceChildren(el('button', { class: 'ch-pill', 'aria-label': 'Open Class Champions', onclick: () => { d.tucked = false; save(); draw(); } },
             g.teams.map((t, i) => el('span', { class: 'ch-pill-t' },
-              el('i', { style: `background:${CL.colour(i).c}` }), String(t.score))),
+              el('i', { style: `background:${look(i).bg}` }), String(t.score))),
             el('small', { text: '▲ Class Champions' })));
           return;
         }
@@ -1359,10 +1381,13 @@ const WIDGETS = {
           const members = g.showNames !== false ? t.members.filter(n => cls.students.includes(n)) : [];
           const num = el('span', { class: 'ch-score', text: String(t.score) });
           let stk = row(t, i);
+          const lk = look(i);
           const card = el('div', {
             class: 'ch-team' + (winners.has(t.id) ? ' win' : '') + (!stars && t.score > g.limit ? ' over' : ''),
             role: 'button', tabindex: done ? '-1' : '0', 'aria-disabled': done ? 'true' : 'false',
+            style: `--bg:${lk.bg};--fg:${lk.fg}` + (DD ? `;background-image:${DD.pattern(lk.kind, lk.pc)}` : ''),
           },
+            critterOf(i),
             el('div', { class: 'ch-row' }, bubble(name, i), stk),
             num,
             members.length > 0 && el('div', { class: 'ch-mem', text: members.join(', ') }),
@@ -1407,7 +1432,7 @@ const WIDGETS = {
               + `<g transform="rotate(8 50 47)"><use href="#starP" fill="#3e2a1e" opacity=".18" stroke="#3e2a1e" stroke-width="12" stroke-linejoin="round" transform="translate(2 3)"/><use href="#starP" fill="#fffaf0" stroke="#fffaf0" stroke-width="12" stroke-linejoin="round" filter="url(#cut)"/><use href="#starP" fill="url(#chw${i})" filter="url(#paint)"/></g></svg>`;
           }
           result = el('div', { class: 'ch-win', role: 'status' },
-            el('div', { class: 'ch-wc' }, won.length ? art : null,
+            el('div', { class: 'ch-wc' }, won.length ? critterOf(won[0][1]) : null, won.length ? art : null,
               el('div', {},
                 el('h3', { text: CL.headline(won.map(([t, i]) => t.name || `Team ${i + 1}`), g.teams.length) }),
                 el('div', { class: 'ch-btns' },
@@ -1937,9 +1962,15 @@ const WIDGETS = {
         const g = S.game, ch = g && J.characters[g.char];
         pic.className = 'mj-pic' + (ch ? ' k-' + g.char : '');
         pic.innerHTML = `<svg viewBox="0 0 700 300" aria-hidden="true">${J.background}${ch ? `<g class="mj-char">${ch.art}</g>` : ''}</svg>`;
-        covers.replaceChildren(...J.tiles.map(t => el('div', {
-          class: 'mj-cover', 'data-n': t.n, style: `grid-column:${t.col};grid-row:${t.row} / span ${t.rows || 1}`,
-        }, el('span', { text: String(t.n) }))));
+        const DD = window.Doodles;
+        covers.replaceChildren(...J.tiles.map(t => {
+          const [bg, pc, fg] = DD ? DD.SWATCHES[(t.n * 3) % DD.SWATCHES.length] : ['#ffc0c0', '#f08cba', '#3e2a1e'];
+          return el('div', {
+            class: 'mj-cover', 'data-n': t.n,
+            style: `grid-column:${t.col};grid-row:${t.row} / span ${t.rows || 1};--bg:${bg};--fg:${fg};` +
+              (DD ? `background-image:${DD.pattern(t.n * 2, pc)}` : ''),
+          }, el('span', { text: String(t.n) }));
+        }));
         fx.replaceChildren();
         syncCovers();
       };
@@ -2007,9 +2038,9 @@ const WIDGETS = {
         const ctx = canvas.getContext('2d');
         let last = null;
         const pen = () => {
-          ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = ctx.fillStyle = '#ffffff';
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = ctx.fillStyle = '#3e2a1e';
           ctx.lineWidth = clamp(canvas.clientHeight / 32, 6, 16);
-          ctx.shadowColor = 'rgba(25, 20, 50, .9)'; ctx.shadowBlur = 5;
+          ctx.shadowColor = 'rgba(255, 250, 240, .95)'; ctx.shadowBlur = 4;
         };
         const fit = () => {
           const dpr = devicePixelRatio || 1;
@@ -2035,11 +2066,25 @@ const WIDGETS = {
       /* ---- bar: spinner, progress, controls ---- */
       const nameBox = el('div', { class: 'mj-name-box', role: 'status', 'aria-live': 'polite' });
       const spinBtn = el('button', { class: 'w-btn go', text: 'Spin', onclick: () => spin() });
+      const sun = el('span', { class: 'mj-sun', 'aria-hidden': 'true' });
+      sun.innerHTML = '<svg viewBox="0 0 80 80"><g filter="url(#cut)">' + Array.from({ length: 12 }, (_, i) => {
+        const a = i * Math.PI / 6;
+        return `<path d="M40 40L${(40 + 37 * Math.cos(a)).toFixed(1)} ${(40 + 37 * Math.sin(a)).toFixed(1)}" stroke="#f4d242" stroke-width="7" stroke-linecap="round"/>`;
+      }).join('') + '<circle cx="40" cy="40" r="22" fill="#f4d242"/></g><circle cx="33" cy="38" r="3" fill="#3e2a1e"/><circle cx="47" cy="38" r="3" fill="#3e2a1e"/>'
+        + '<path d="M33 47q7 6 14 0" stroke="#3e2a1e" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>';
+      const nameCard = el('div', { class: 'mj-name-card' }, sun, nameBox);
+      const progress = el('span', { class: 'mj-stars', 'aria-hidden': 'true' });
+      const STAR_COLS = ['#f4d242', '#f08cba', '#80b0e8', '#2fa58f', '#9b8fdc'];
+      const syncStars = () => {
+        const done = S.game?.cleared || 0;
+        progress.innerHTML = Array.from({ length: total }, (_, i) =>
+          `<svg viewBox="0 0 40 40"><path d="${window.Doodles?.DOODLE_STAR || ''}" fill="${i < done ? STAR_COLS[i % 5] : '#eadcc2'}"/></svg>`).join('');
+      };
       const info = el('span', { class: 'mj-info' });
       const fullBtn = el('button', { class: 'w-btn', onclick: () => setMax(!d.max) });
       const endBtn = el('button', { class: 'w-btn', text: 'End game', onclick: () => endGame() });
       const setPanel = el('div', { class: 'mj-set', hidden: true });
-      const bar = el('div', { class: 'mj-bar' }, nameBox, spinBtn, info, el('span', { class: 'mj-grow' }),
+      const bar = el('div', { class: 'mj-bar' }, nameCard, spinBtn, el('div', { class: 'mj-progress' }, info, progress), el('span', { class: 'mj-grow' }),
         el('button', { class: 'w-btn round', text: '⋯', title: 'Settings', 'aria-label': 'Game settings', onclick: () => toggleSet() }),
         fullBtn, endBtn);
       const showName = t => {
@@ -2051,6 +2096,7 @@ const WIDGETS = {
         spinBtn.disabled = !live || !!g.turn || spinning || !roster().length;
         endBtn.disabled = !live;
         fullBtn.textContent = d.max ? 'Exit full screen' : 'Full screen';
+        syncStars(); progress.hidden = !live;
         if (!live) { info.textContent = ''; showName(''); return; }
         info.textContent = g.turn ? `Tile ${g.cleared + 1}` : `Next: tile ${g.cleared + 1} of ${total}`;
         if (!spinning) showName(g.turn ? (g.turn.phase === 'class' ? 'The class' : g.turn.name) : '');
@@ -2120,7 +2166,10 @@ const WIDGETS = {
         art.innerHTML = arraySvg(layout(t.count));       // a fresh layout every time the tile is shown
         const canvas = el('canvas', { class: 'mj-ink', 'aria-label': 'Write the number here' });
         const keys = el('div', { class: 'mj-keys', role: 'group', 'aria-label': 'Tap the number' },
-          Array.from({ length: 20 }, (_, i) => el('button', { class: 'mj-key', text: String(i + 1), onclick: () => answer(i + 1) })));
+          Array.from({ length: 20 }, (_, i) => {
+            const sw = window.Doodles?.SWATCHES[i % 8];
+            return el('button', { class: 'mj-key', text: String(i + 1), style: sw ? `--bg:${sw[0]};--fg:${sw[2]}` : '', onclick: () => answer(i + 1) });
+          }));
         const passBtn = el('button', { class: 'w-btn', text: 'Pass to the class', onclick: () => pass() });
         overlay = el('div', { class: 'mj-turn', role: 'dialog', 'aria-label': `Tile ${n}` },
           el('div', { class: 'mj-turn-head' }, el('span', { class: 'mj-tile-no', text: `Tile ${n}` }), ask, sub),
@@ -3931,6 +3980,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   });
 }
 $('#rail-class-name').textContent = activeClass().name || 'Untitled class';
+showClassCritter();
+/* three still doodled stars in the bottom corners of the side bar */
+if (window.Doodles) $('#rail-stars').innerHTML = [['#f4d242', -12, 'left:6px;bottom:44px;width:20px'], ['#f08cba', 10, 'right:8px;bottom:58px;width:15px'], ['#80b0e8', 4, 'right:6px;bottom:16px;width:18px']]
+  .map(([c, r, pos]) => `<svg viewBox="-2 -2 44 44" style="${pos};transform:rotate(${r}deg)"><path d="${Doodles.DOODLE_STAR}" fill="${c}" stroke="#3e2a1e" stroke-width="2" stroke-linejoin="round"/></svg>`).join('');
 document.body.classList.toggle('rail-hidden', !!state.railHidden);
 showDeck();
 {

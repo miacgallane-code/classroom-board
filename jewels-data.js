@@ -20,18 +20,11 @@
   const plate = (name, ink) => `<g class="mj-plate"><rect x="304" y="246" width="92" height="40" rx="14" fill="#fff" stroke="${ink}" stroke-width="3"/>` +
     `<text x="350" y="274" text-anchor="middle" class="mj-name" fill="${ink}">${name}</text></g>`;
 
-  /* shared background: the glow and sparkles are the same for every character,
-     so the first six tiles (the outer columns) never give the answer away */
-  const background =
-    '<rect width="700" height="300" fill="#F8F5FB"/>' +
-    '<circle cx="350" cy="150" r="340" fill="#F2EDF8"/>' +
-    '<circle cx="350" cy="150" r="272" fill="#ECE5F5"/>' +
-    '<circle cx="350" cy="150" r="205" fill="#E6DDF2"/>' +
-    '<circle cx="350" cy="150" r="140" fill="#DFD3EE"/>' +
-    [[40, 34, 13, '#EF9F27'], [72, 150, 9, '#D4537E'], [28, 252, 11, '#7F77DD'], [82, 268, 6, '#EF9F27'],
-     [664, 46, 11, '#7F77DD'], [628, 160, 13, '#EF9F27'], [676, 262, 9, '#D4537E'], [616, 276, 6, '#7F77DD'],
-     [22, 106, 6, '#EF9F27'], [690, 120, 6, '#EF9F27'], [150, 22, 8, '#D4537E'], [556, 284, 8, '#D4537E'],
-     [470, 18, 7, '#EF9F27'], [236, 284, 7, '#7F77DD']].map(s => star(...s)).join('');
+  /* shared background: layered patterned clouds (from doodles.js) with a soft cream middle. It's the
+     same for every character, so the first six tiles (the outer columns) never give the answer away */
+  const background = window.Doodles
+    ? window.Doodles.scene(700, 300, 'mjc')
+    : '<rect width="700" height="300" fill="#ffe3e3"/><ellipse cx="350" cy="156" rx="190" ry="138" fill="#fffaf0"/>';
 
   const characters = {
     dragon: {
@@ -186,7 +179,7 @@
       blue:   ['#85B7EB', '#85B7EB', '#378ADD', '#B5D4F4', '#378ADD', '#185FA5', '#0C447C'],
       pink:   ['#ED93B1', '#ED93B1', '#D4537E', '#F4C0D1', '#D4537E', '#993556', '#72243E'],
     },
-    sparkleColours: ['#FFFFFF', '#FAEEDA'],
+    sparkleColours: ['#f4d242', '#f08cba', '#80b0e8', '#9b8fdc', '#f49625'],
     sparklesPerArray: [3, 5],
 
     themes: {
