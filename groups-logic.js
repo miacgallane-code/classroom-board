@@ -33,7 +33,14 @@
     return `${head} → ${g} group${g === 1 ? '' : 's'} of ${lo === hi ? lo : `${lo} or ${hi}`}`;
   };
 
-  const api = { PALETTE, colour, groupCount, summary };
+  /* saved groups are shown again only on the day they were made, and only while everyone in them is still here */
+  const stillGood = (groups, here, madeOn, today) => {
+    if (!groups || madeOn !== today) return false;
+    const present = new Set(here);
+    return groups.every(g => g.every(n => present.has(n)));
+  };
+
+  const api = { PALETTE, colour, groupCount, summary, stillGood };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.GroupsLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -423,7 +423,7 @@ input.wb-in { font-weight: 600; color: var(--t-ink); }
   box-shadow: 0 1px 0 rgba(62,42,30,.06), 0 3px 10px rgba(62,42,30,.14);
 }
 .gm-tape { position: absolute; top: -9px; left: -14px; width: 70px; height: 20px; transform: rotate(-24deg); opacity: .9; pointer-events: none; }
-.gm button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+:where(.gm) button:not(.w-btn) { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
 .gm-caps, .gm-go, .gm-mini, .gm-cls, .gm-card h4 { font-family: var(--round); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .gm-say { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px;
   font: 700 clamp(26px, 5.4cqw, 52px)/1 var(--round); color: var(--cocoa); padding-top: 4px; }

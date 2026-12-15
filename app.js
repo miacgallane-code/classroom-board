@@ -973,14 +973,17 @@ const WIDGETS = {
       if (!cls.students.length) { card.append(tape, needClass()); return; }
       d.count = clamp(d.count || 4, 2, 12);
       if (d.by !== 'size') d.by = 'groups';      // 'groups' = how many groups, 'size' = how many in each
-      if (d.resultClass !== cls.id) d.result = null;
+      if (d.resultClass !== cls.id || !GL.stillGood(d.result, present(cls), d.resultDate, today())) d.result = null;
 
+      let awayChanged = false;   // the picker is told once, not on every tap (a rebuild would reset or cut off its pick)
       const make = () => {
         const names = present(cls);
         if (!names.length) return;
         const { groups, clashes } = makeGroups(names, GL.groupCount(names.length, d.by, d.count),
           { gender: cls.gender, apart: cls.apart, together: cls.together, balance: cls.mix !== false });
-        d.result = groups; d.resultClass = cls.id; d.clash = clashes; d.view = 'groups'; save(); draw();
+        d.result = groups; d.resultClass = cls.id; d.resultDate = today(); d.clash = clashes; d.view = 'groups'; save();
+        if (awayChanged) { awayChanged = false; rebuild('picker'); }
+        draw(true);
       };
 
       const setup = () => {
@@ -996,7 +999,7 @@ const WIDGETS = {
         const bump = k => { d.count = clamp(d.count + k, 2, 12); num.textContent = d.count; save(); refresh(); };
         const byWord = () => d.by === 'groups' ? 'groups' : 'people in each group';
         const by = el('button', {
-          class: 'gm-by', 'aria-label': 'Switch between groups and people in each group',
+          class: 'gm-by', title: 'Tap to switch between groups and people in each group',
           onclick: () => { d.by = d.by === 'groups' ? 'size' : 'groups'; by.firstChild.textContent = byWord(); save(); refresh(); },
         }, byWord(), el('small', { text: '▾', 'aria-hidden': 'true' }));
         const chips = cls.students.map(n => el('button', {
@@ -1005,15 +1008,15 @@ const WIDGETS = {
             away.has(n) ? away.delete(n) : away.add(n);
             e.currentTarget.classList.toggle('away', away.has(n));
             e.currentTarget.setAttribute('aria-pressed', String(away.has(n)));
-            setAway(cls, [...away]); refresh(); rebuild('picker');
+            setAway(cls, [...away]); refresh(); awayChanged = true;
           },
         }));
         refresh();
         return [
           el('div', { class: 'gm-say' }, 'Make',
             el('span', { class: 'gm-num' },
-              el('button', { text: '−', 'aria-label': 'Fewer', onclick: () => bump(-1) }), num,
-              el('button', { text: '+', 'aria-label': 'More', onclick: () => bump(1) })),
+              el('button', { text: '−', 'aria-label': 'One fewer', onclick: () => bump(-1) }), num,
+              el('button', { text: '+', 'aria-label': 'One more', onclick: () => bump(1) })),
             by),
           sum,
           el('div', { class: 'gm-away-h' }, el('span', { class: 'gm-caps', text: 'Who’s away?' }), el('span', { text: 'Tap anyone who’s away today' })),
@@ -1029,7 +1032,7 @@ const WIDGETS = {
           el('div', { class: 'gm-top' },
             el('span', { class: 'gm-meta', text: `${here} here · ${groups.length} group${groups.length === 1 ? '' : 's'}` }),
             el('button', { class: 'gm-mini again', text: '↻ Mix again', onclick: make }),
-            el('button', { class: 'gm-mini back', text: '← Change', onclick: () => { d.view = 'setup'; save(); draw(); } })),
+            el('button', { class: 'gm-mini back', text: '← Change', onclick: () => { d.view = 'setup'; save(); draw(true); } })),
           d.clash ? el('p', { class: 'gm-warn', text: 'Couldn’t keep every pair apart this time. Try more groups.' }) : null,
           el('div', { class: 'gm-grid' }, groups.map((g, i) => {
             const c = GL.colour(i);
@@ -1039,8 +1042,13 @@ const WIDGETS = {
         ];
       };
 
-      const draw = () => card.replaceChildren(tape, ...(d.result && d.view !== 'setup' ? result() : setup()).filter(Boolean));
+      /* old saves have no d.view: they open on the set-up */
+      const draw = (focus = false) => {
+        card.replaceChildren(tape, ...(d.result && d.view === 'groups' ? result() : setup()).filter(Boolean));
+        if (focus) card.querySelector('.gm-go, .gm-mini')?.focus({ preventScroll: true });
+      };
       draw();
+      return () => { if (awayChanged) rebuild('picker'); };
     },
   },
 
@@ -3747,6 +3755,7 @@ function openWidget(id) {
   const track = (handle, onmove, slop = 0) => handle.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return;
     if (slop && (e.target.closest('select, input, label, .w-resize, .pk-menu') || e.button > 0)) return;
+    if (slop && e.target.clientWidth && e.offsetX >= e.target.clientWidth) return;   // a press on a scrollbar scrolls, it doesn't drag
     if (!slop) e.preventDefault();
     else delete node.dataset.dragged; /* a drag whose click never came mustn't swallow this tap */
     /* capture straight away for title bars and grips; a bare card captures only once it's really a drag,

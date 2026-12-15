@@ -35,3 +35,20 @@ test('summary line tells the teacher what they will get', () => {
   assert.strictEqual(GL.summary(1, 0, 'groups', 6), '1 here → 1 group of 1');
   assert.strictEqual(GL.summary(0, 3, 'groups', 6), '0 here · 3 away');
 });
+
+test('groups made today with everyone still here are kept', () => {
+  assert.strictEqual(GL.stillGood([['Ava', 'Leo'], ['Mia']], ['Ava', 'Leo', 'Mia', 'Kai'], '2026-12-10', '2026-12-10'), true);
+});
+
+test('yesterday\'s groups are not shown again', () => {
+  assert.strictEqual(GL.stillGood([['Ava']], ['Ava'], '2026-12-09', '2026-12-10'), false);
+  assert.strictEqual(GL.stillGood([['Ava']], ['Ava'], undefined, '2026-12-10'), false);   // saved before dates were kept
+});
+
+test('groups naming someone now away or off the list are not shown again', () => {
+  assert.strictEqual(GL.stillGood([['Ava', 'Leo']], ['Ava'], '2026-12-10', '2026-12-10'), false);
+});
+
+test('no groups means nothing to show', () => {
+  assert.strictEqual(GL.stillGood(null, ['Ava'], '2026-12-10', '2026-12-10'), false);
+});
